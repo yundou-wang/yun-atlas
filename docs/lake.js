@@ -7,11 +7,8 @@ function getPref(k){try{return localStorage.getItem('yun.lake.'+k)}catch{return 
 function setPref(k,v){try{localStorage.setItem('yun.lake.'+k,v)}catch{}}
 const saved=getPref('city');
 let city=Object.hasOwn(cities,saved)?saved:'上海';
-let mode=phases.includes(getPref('mode'))?getPref('mode'):'auto';
-let geo=null,preview=null,requestId=0;
+let geo=null,requestId=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-$('motion').checked=getPref('motion')===null?!reduced.matches:getPref('motion')==='yes';
-const names=['auto',...phases];
 const images=phases.map(name=>{
  const img=new Image();img.alt='';img.src='assets/'+name+'.webp';$('photos').append(img);return img;
 });
@@ -45,98 +42,145 @@ function solar(now){
  }
  return {position,stops,label:'日出 '+format(rise)+'　日落 '+format(set)};
 }
-function updateGlow(pos){
- const levels=[.85,1,.88,.68,.48];
- const i=Math.floor(pos)%5;
- $('point').style.setProperty('--glow',levels[i]*(1-pos%1)+levels[(i+1)%5]*(pos%1));
-}
-function mix(pos){
- updateGlow(pos);
- const a=Math.floor(pos)%5,b=(a+1)%5,f=pos%1;
- images.forEach((img,i)=>{
-  img.style.zIndex=i===b?2:1;
-  img.style.opacity=i===a?1:i===b?f:0;
- });
- $('scene').classList.add('ready');
-}
-let startPos,fromPos,animAt,current;
-function crossfade(from,to,f){
- updateGlow(from+(to-from)*f);
- const weights=phases.map(()=>0);
- for(const [p,a] of [[from,1-f],[to,f]]){
-  const i=Math.floor(p)%5;
-  weights[i]+=a*(1-p%1);weights[(i+1)%5]+=a*(p%1);
- }
+const draw=(s)=>'<svg viewBox="0 0 24 24">'+s+'</svg>'
+const path=d=>draw('<path d="'+d+'"/>')
+const horiz='M2 18h20M5 21h14M7 15a5 5 0 0 1 10 0M2 14h2m1-7 1.5 1.5M22 14h-2m-1-7-1.5 1.5'
+const icons=[path(horiz+'M12 8V2m-3 3 3-3 3 3'),draw('<circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M19 5l-1.5 1.5M5 19l1.5-1.5M19 19l-1.5-1.5"/>'),path(horiz+'M12 8V2M9 5l3 3 3-3'),path('M3 18h18M6 21h12M5 15a7 7 0 0 1 14 0M17 2v4m-2-2h4'),path('M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9zM17 3v5m-2.5-2.5h5')]
+const cycleIcon=path('M4 9A8 8 0 0 1 18 6l2 3m0-5v5h-5m5 6a8 8 0 0 1-14 3l-2-3m0 5v-5h5')
+const chevron=path('M6 9l6 6 6-6'),pin=draw('<path d="M20 10q0 4-8 12-8-8-8-12a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="2.6"/>')
+const shades=[[177,230,252],[218,245,255],[255,204,146],[154,199,255],[178,191,251]];
+const inks=[[17,43,68,.34],[13,35,60,.37],[20,29,44,.255],[14,34,66,.29],[14,25,55,.23]];
+const autoCheck=$('live'),slider=$('track'),buttons=[];
+const previous=phases.indexOf(getPref('mode'));
+let manual=getPref('control')===null?previous>=0:getPref('control')==='manual';
+let pos=clamp(Number(getPref('selected')??previous)/4||0)*4;
+const accentAt=(palette,weights)=>palette[0].map((_,j)=>weights.reduce((v,w,i)=>v+w*palette[i][j],0));
+const waveY=x=>21+8*Math.sin(x/330*Math.PI*2+.94);
+const wavePath=Array.from({length:331},(_,x)=>(x?'L':'M')+x+' '+waveY(x).toFixed(3)).join(' ');
+$('wave').setAttribute('d',wavePath);$('tide').setAttribute('d',wavePath+'L330 42H0Z');
+$('cycle').innerHTML=cycleIcon;$('pin').innerHTML=pin;
+titles.forEach((title,i)=>{
+ const b=document.createElement('button');
+ b.innerHTML=icons[i]+'<span>'+title+'</span>';
+ b.onclick=()=>setManual(i,true);
+ document.querySelector('.presets').append(b);buttons.push(b);
+});
+const weightsFor=p=>phases.map((_,i)=>Math.max(0,1-Math.abs(i-p),1-Math.abs(i+5-p)));
+let weights,current,request,displayPos;
+function drawScene(w,marker){
+ weights=w;displayPos=marker;
  let total=0;
  images.forEach((img,i)=>{
-  total+=weights[i];img.style.zIndex=1;
-  img.style.opacity=total?weights[i]/total:0;
+  total+=w[i];img.style.opacity=total?w[i]/total:0;
  });
+ $('scene').classList.add('ready');
+ const style=document.documentElement.style;
+ const tint=accentAt(shades,w).map(Math.round);
+ style.setProperty('--spot','rgb('+tint.join(',')+')');
+ style.setProperty('--ink','rgba('+accentAt(inks,w).join(',')+')');
+ $('point').style.setProperty('--glow',w.reduce((sum,v,i)=>sum+v*[.85,1,.88,.68,.48][i],0));
+ positionThumb();
 }
-function transition(pos){
- const t=performance.now();
- if(current==null||reduced.matches||preview!==null||Math.abs(pos-current)<.03){animAt=null;current=pos;mix(pos);return}
- fromPos=current;startPos=pos;animAt=t;
+function positionThumb(){
+ const width=slider.clientWidth||330;
+ const x=18+(width-36)*displayPos/4;
+ $('thumb').style.left=x+'px';$('thumb').style.top=waveY(x*330/width)+'px';
+ const nearest=Math.round(displayPos);
+ buttons.forEach((b,i)=>{
+  b.classList.toggle('active',i===nearest);
+  b.setAttribute('aria-pressed',String(i===nearest))
+ });
+ slider.setAttribute('aria-valuenow',displayPos.toFixed(2));
+ slider.setAttribute('aria-valuetext',titles[nearest]);
 }
-function refresh(){
- const now=Date.now(),sun=solar(now);
- $('city').value=geo?'当前位置':city;
- $('sun').textContent=sun.label;
- for(const b of $('modes').children)b.setAttribute('aria-pressed',b.value===mode);
- if(preview!==null)return;
- $('playText').textContent='预览昼夜';
- $('place').textContent=mode==='auto'?(geo?'当前位置':city):titles[phases.indexOf(mode)]+' · 固定';
- $('clock').textContent=format(now);
- transition(mode==='auto'?sun.position%5:phases.indexOf(mode));
+function move(p,animate){
+ const marker=p>4?(p<4.5?4:0):p,goal=weightsFor(p);
+ cancelAnimationFrame(request);
+ if(animate&&weights&&!reduced.matches&&Math.abs(p-current)>.002){
+  const source=weights,old=displayPos,at=performance.now();
+  const advance=t=>{
+   const f=ease(clamp((t-at)/550));
+   drawScene(goal.map((v,i)=>source[i]*(1-f)+v*f),old+(marker-old)*f);
+   if(f<1)request=requestAnimationFrame(advance);
+  };
+  request=requestAnimationFrame(advance);
+ }else drawScene(goal,marker);
+ current=p;
 }
-function stop(){
- preview=null;$('progress').hidden=true;
- $('playIcon').setAttribute('d','M13 10.5 21.5 16 13 21.5Z');
- refresh();
+let daylight;
+function updateClock(){
+ const i=Math.min(3,Math.floor(pos));
+ if(manual&&daylight.stops[0]>4){
+  const t=daylight.stops[i]+(.5-Math.sin(Math.asin(1-2*(pos-i))/3))*(daylight.stops[i+1]-daylight.stops[i]);
+  $('panelClock').innerHTML='<small>模拟</small>'+format(t);
+ }else $('panelClock').textContent=$('clock').textContent;
 }
-function tickDemo(t){
- const elapsed=(t-preview)/1000;
- if(elapsed>=24){stop();return}
- const times=[0,4.2,9.3,14,19.3,24],idx=times.findIndex(n=>n>elapsed)-1;
- if(idx<0)return;
- const f=(elapsed-times[idx])/(times[idx+1]-times[idx]);
- current=idx+ease(f);mix(current);
- const mins=[420,840,1050,1110,1380,1860];
- const minute=Math.floor(mins[idx]+(mins[idx+1]-mins[idx])*f);
- $('clock').textContent=('0'+Math.floor(minute/60)%24).slice(-2)+':'+('0'+minute%60).slice(-2);
- $('place').textContent=titles[Math.round(current)%5];
- $('progress').firstElementChild.style.transform='scaleX('+elapsed/24+')';
+function localize(){
+ $('cityName').textContent=geo?'当前位置':city;
+ $('city').value=geo?'gps':city;
+ $('place').textContent=manual?titles[Math.round(pos)]+' · 固定':$('cityName').textContent;
+ $('live').checked=!manual;updateClock();
 }
-$('play').onclick=()=>{
- if(preview!==null){stop();return}
- preview=performance.now();animAt=null;
- $('playIcon').setAttribute('d','M11 11H21V21H11Z');
- $('playText').textContent='结束预览';$('progress').hidden=false;
- tickDemo(preview);
+function refresh(animate=true){
+ const now=Date.now(),s=solar(now);
+ daylight=s; $('clock').textContent=format(now);localize();
+ const dates=s.label.match(/\d\d:\d\d/g);
+ $('sun').innerHTML=dates?icons[0]+'日出 '+dates[0]+'<i></i>'+icons[2]+'日落 '+dates[1]:s.label;
+ if(!manual)move(s.position,animate);
+ else if(!weights)move(pos,false);
+}
+function saveMode(){
+ setPref('control',manual?'manual':'auto');
+ if(manual)setPref('selected',String(pos));
+}
+function setManual(value,animate=false){
+ pos=clamp(value/4)*4;manual=true;localize();move(pos,animate);saveMode();
+}
+function autoMode(){manual=false;saveMode();refresh()}
+autoCheck.onchange=()=>autoCheck.checked?autoMode():setManual(displayPos);
+function pointer(e){
+ const r=slider.getBoundingClientRect();
+ setManual((e.clientX-r.left-18)/(r.width-36)*4);
+}
+slider.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return;
+ slider.setPointerCapture(e.pointerId);pointer(e)
 };
-for(const name of names){
- const b=document.createElement('button');b.value=name;
- b.textContent=name==='auto'?'跟随日照':titles[phases.indexOf(name)];
- if(name!=='auto')b.style.backgroundImage='linear-gradient(#101e3340,#04112170),url(assets/'+name+'.webp)';
- b.onclick=()=>{mode=name;setPref('mode',mode);stop();$('panel').close()};
- $('modes').append(b);
-}
+slider.onpointermove=e=>{if(slider.hasPointerCapture(e.pointerId))pointer(e)};
+slider.onkeydown=e=>{
+ const k=e.key;let next;
+ if(k==='ArrowLeft'||k==='ArrowDown')next=Math.ceil(displayPos)-1;
+ else if(k==='ArrowRight'||k==='ArrowUp')next=Math.floor(displayPos)+1;
+ else if(k==='Home')next=0;
+ else if(k==='End')next=4;
+ else return;
+ e.preventDefault();setManual(next,true);
+};
+$('city').add(new Option('使用当前位置','gps'));
 for(const c of Object.keys(cities))$('city').add(new Option(c,c));
-const currentOpt=new Option('当前位置','当前位置');currentOpt.disabled=true;currentOpt.hidden=true;$('city').add(currentOpt);
-function autoMode(){mode='auto';setPref('mode',mode);stop()}
-$('city').onchange=e=>{requestId++;city=e.target.value;geo=null;setPref('city',city);$('notice').textContent='';autoMode()};
-$('locate').onclick=()=>{
- const id=++requestId;
- const fail=()=>{if(id===requestId)$('notice').textContent='无法定位，已保留当前设置。可直接选择城市。'};
+$('city').onchange=e=>{
+ const v=e.target.value,id=++requestId;
+ $('notice').textContent='';
+ if(v!=='gps'){city=v;geo=null;setPref('city',city);autoMode();return}
+ localize();
+ const fail=()=>{if(id===requestId)$('notice').textContent='暂时无法定位，可从城市列表中选择。'};
  if(!navigator.geolocation)return fail();
- $('notice').textContent='正在定位，坐标仅用于本次页面计算。';
+ $('notice').textContent='正在获取位置…';
  navigator.geolocation.getCurrentPosition(p=>{
   if(id!==requestId)return;
-  geo=[p.coords.latitude,p.coords.longitude];
-  $('notice').textContent='本次使用当前位置，刷新后恢复所选城市。';autoMode()
+  geo=[p.coords.latitude,p.coords.longitude];autoMode();
+  $('notice').textContent='定位仅本次有效，刷新后恢复'+city+'。';
+  setTimeout(()=>{if(id===requestId)$('notice').textContent=''},3500);
  },fail,{timeout:10000,maximumAge:300000});
 };
-$('settings').onclick=()=>{if(preview!==null)stop();$('panel').showModal()};
+function openPanel(){
+ document.body.classList.add('expanded');
+ $('panel').showModal();positionThumb();
+ $('panel').focus({preventScroll:true});
+}
+$('settings').onclick=openPanel;
+$('panel').onclose=()=>document.body.classList.remove('expanded');
+new ResizeObserver(()=>{if($('panel').open)positionThumb()}).observe(slider);
 $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
  catch{$('full').hidden=true}
@@ -158,37 +202,17 @@ function layout(){
  $('point').style.top=(y+.38556*ph)+'px';
 }
 window.addEventListener('resize',layout);layout();
-const ctx=$('water').getContext('2d');
-function water(t){
- ctx.clearRect(0,0,840,525);
- if(!$('motion').checked)return;
- // Short highlights clipped to the lake. The sky and figure never move.
- for(let i=0;i<245;i++){
-  const v=(i*.618034)%1,dx=Math.sin(i*78.233)*.5+Math.sin(12*i)*.5;
-  const y=262+v*140+Math.sin(t*1.13+i*65)*1.15;
-  const x=525+dx*(68+v*27)-23*v+Math.cos(i*22+t)*2.4;
-  const a=Math.pow(.5+.5*Math.sin(t*(1.4+i%8*.25)+i*74),4);
-  ctx.fillStyle='rgba(255,233,204,'+(a*(1-v)*.23)+')';
-  ctx.fillRect(x,y,(2+v*10)*(.45+a),.42+v*.42);
- }
-}
-function setMotion(){document.body.classList.toggle('still',!$('motion').checked);water(0)}
-$('motion').onchange=()=>{setPref('motion',$('motion').checked?'yes':'no');setMotion()};
-setMotion();
-let last=0;
-function frame(t){
- if(preview!==null)tickDemo(t);
- else if(animAt!=null){
-  const f=clamp((t-animAt)/850);crossfade(fromPos,startPos,ease(f));if(f===1)current=startPos;
-  if(f===1)animAt=null;
- }
- if(t-last>55&&$('motion').checked){last=t;water(t/1000)}
- requestAnimationFrame(frame);
-}
-refresh();
-function sync(){
- refresh();
- setTimeout(sync,15000-Date.now()%15000+30);
-}
-setTimeout(sync,15000-Date.now()%15000+30);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-requestAnimationFrame(frame);
+
+const breath=$('breath');
+const preference=getPref('breath')??getPref('motion');
+breath.checked=preference===null?!reduced.matches:preference==='yes';
+document.body.classList.toggle('still',!breath.checked);
+breath.onchange=()=>{
+ setPref('breath',breath.checked?'yes':'no');
+ document.body.classList.toggle('still',!breath.checked);
+};
+refresh(false);
+function tick(){refresh();setTimeout(tick,15020-Date.now()%15000)}
+setTimeout(tick,15020-Date.now()%15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+if(new URLSearchParams(location.search).has('open')||location.hash==='#open')openPanel();

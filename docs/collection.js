@@ -56,7 +56,6 @@
  }
  async function reload(){records=(await tx('getAll')).reverse();browse()}
  $('point').onclick=async()=>{
-  if(preview!==null)stop();
   $('find').value='';lib.showModal();browse();
   try{db??=await openDB();await reload()}catch{error()}
  };
