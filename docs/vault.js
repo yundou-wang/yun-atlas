@@ -1,0 +1,176 @@
+'use strict';
+// App-specific backup. A length-prefixed JSON manifest followed by unique, hashed blobs.
+const Vault=(()=>{
+ const types=['image','file','link','ai','memo','word','phrase','sentence'];
+ const images=['image/png','image/jpeg','image/webp','image/avif'];
+ const docs=/\.(pdf|docx?|xlsx?|pptx?|md|txt|csv)$/i;
+ const limit=20*1024*1024;
+ const fields=['uid','kind','caption','link','memo','category','model','prompt','translation','phrases','usage','related','fileName'];
+ const encoder=new TextEncoder();
+ const version='yun-space-1';
+ const check=(ok,msg='备份格式不正确或文件不完整。')=>{if(!ok)throw Error(msg)};
+ function linkOK(s){
+  if(!s)return true;
+  try{return /^https?:\/\//i.test(s)&&!!new URL(s).hostname}catch{return false}
+ }
+ function validate(item){
+  check(item&&typeof item==='object'&&types.includes(item.kind));
+  check(typeof item.uid==='string'&&/^[a-f0-9-]{36}$/.test(item.uid));
+  check(typeof item.caption==='string'&&item.caption.trim()&&item.caption.length<=2000);
+  const out={};
+  for(const key of fields)if(item[key]!=null){
+   check(typeof item[key]==='string'&&item[key].length<=10000);out[key]=item[key];
+  }
+  check(linkOK(out.link),'包含无效来源网址。');
+  check(Array.isArray(item.tags)&&item.tags.length<=8&&item.tags.every(t=>typeof t==='string'&&t.length<=20));
+  out.tags=[...item.tags];out.liked=!!item.liked;out.mastered=!!item.mastered;
+  if(item.asset){
+   const {hash,size,type}=item.asset;
+   check(/^[0-9a-f]{64}$/.test(hash)&&typeof hash==='string'&&Number.isInteger(size)&&size>=0&&size<=limit);
+   if(out.kind==='file')check(out.fileName&&docs.test(out.fileName)&&!/[\\/\x00-\x1F]/.test(out.fileName)&&type==='application/octet-stream');
+   else check(images.includes(type)&&['image','ai'].includes(item.kind));
+   out.asset={hash,size,type};
+  }else check(item.kind!=='file','文档附件缺失。');
+  return out;
+ }
+ async function sha(blob){
+  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()));
+  return Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
+ }
+ async function pack(rows){
+  const blobs=new Map(),items=[];
+  for(const row of rows){
+   const file=row.image||row.attachment;
+   let asset;
+   if(file){
+    const hash=await sha(file);
+    blobs.set(hash,file);
+    asset={hash,size:file.size,type:row.image?file.type:'application/octet-stream'};
+   }
+   items.push(validate({...row,asset}));
+  }
+  return {meta:{version,created:new Date().toISOString(),items},blobs};
+ }
+ function validateMeta(m){
+  check(m?.version===version&&Array.isArray(m.items));
+  const ids=new Set(),assets=new Map();
+  m.items=m.items.map(validate);
+  for(const row of m.items){
+   check(!ids.has(row.uid));ids.add(row.uid);
+   if(row.asset){
+    const {hash,size}=row.asset;
+    check(!assets.has(hash)||assets.get(hash)===size);
+    assets.set(hash,size);
+   }
+  }
+  return assets;
+ }
+ function exportFile({meta,blobs}){
+  const data=encoder.encode(JSON.stringify(meta));
+  check(data.length<=32*1024*1024,'索引超过 32 MB，请先减少条目。');
+  const header=new DataView(new ArrayBuffer(4));header.setUint32(0,data.length);
+  return new Blob([header,data,...blobs.values()],{type:'application/octet-stream'});
+ }
+ async function unpack(file){
+  check(file.size>=5);
+  const n=new DataView(await file.slice(0,4).arrayBuffer()).getUint32(0);
+  check(n<=32*1024*1024&&n<=file.size-4);
+  const meta=JSON.parse(await file.slice(4,n+4).text()),blobs=new Map();
+  let offset=n+4;
+  for(const [hash,size] of validateMeta(meta)){
+   const b=file.slice(offset,offset+size);offset+=size;
+   check(b.size===size&&await sha(b)===hash,'附件校验失败，未导入。');blobs.set(hash,b);
+  }
+  check(offset===file.size);
+  return {meta,blobs};
+ }
+ function mergePlan(local,incoming){
+  const known=new Map(local.meta.items.map(r=>[r.uid,JSON.stringify(r)]));
+  const additions=[];let duplicate=0,conflict=0;
+  for(const item of incoming.meta.items){
+   if(known.has(item.uid)){
+    if(known.get(item.uid)===JSON.stringify(item))duplicate++;else conflict++;
+    continue;
+   }
+   const {asset,...row}=item;
+   if(asset){
+    const binary=incoming.blobs.get(asset.hash);
+    check(binary?.size===asset.size);
+    row[row.kind==='file'?'attachment':'image']=binary.slice(0,asset.size,asset.type);
+   }
+   additions.push(row);
+  }
+  return {additions,duplicate,conflict};
+ }
+ async function base64(blob){
+  return new Promise((resolve,reject)=>{
+   const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);
+   reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);
+  });
+ }
+ // The short-lived token stays inside this connection, never in the database or in a URL.
+ async function connect(repo,token,signal){
+  check(/^github_pat_[a-zA-Z0-9_]+$/.test(token),'请使用只授权目标私有库的精细权限令牌。');
+  check(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(repo),'仓库名称无效。');
+  async function api(path,{put,raw,missing}={}){
+   const headers={Authorization:'Bearer '+token,Accept:raw?'application/vnd.github.raw+json':path.includes('/contents/')?'application/vnd.github.object+json':'application/vnd.github+json'};
+   if(put)headers['Content-Type']='application/json';
+   const r=await fetch('https://api.github.com'+path,{method:put?'PUT':'GET',headers,signal,redirect:'error',
+    credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',body:put?JSON.stringify(put):undefined});
+   if(missing&&r.status===404)return null;
+   check(r.ok,({401:'令牌无效或过期。',403:'无权限或请求额度不足。请检查目标库的 Contents 权限。',404:'未找到私有库或备份，请检查仓库名称和授权。',409:'仓库已有新版本，请重新读取后再操作。',422:'GitHub 未接受本次写入，请重新连接后重试。'})[r.status]||'GitHub 请求失败，请稍后重试。');
+   return raw?r.blob():r.json();
+  }
+  const owner=await api('/user');
+  const root='/repos/'+encodeURIComponent(owner.login)+'/'+repo;
+  const initial=await api(root);
+  async function verify(){
+   const info=await api(root);
+   check(info.id===initial.id&&info.private===true&&info.owner.id===owner.id&&!info.fork&&!info.archived,'仅允许连接自己名下、未归档的独立私有库。');
+  }
+  await verify();
+  const dir=root+'/contents/yun-space/',index=dir+'latest.json';
+  const info=()=>api(index,{missing:true});
+  await api(root+'/contents');
+  return {
+   name:initial.full_name,
+   async pull(progress){
+    await verify();
+    const file=await api(index,{raw:true,missing:true});
+    check(file,'这个仓库还没有备份。');
+    check(file.size<=32*1024*1024);
+    const meta=JSON.parse(await file.text()),blobs=new Map();
+    const files=validateMeta(meta);
+    for(const [hash,size] of files){
+     progress('校验附件 '+(blobs.size+1)+' / '+files.size);
+     const b=await api(dir+'assets/'+hash+'.bin',{raw:true});
+     check(b.size===size&&await sha(b)===hash,'云端附件校验失败，未导入。');
+     blobs.set(hash,b);
+    }
+    return {meta,blobs};
+   },
+   async push({meta,blobs},progress){
+    check(meta.items.length,'没有可备份的内容。');
+    await verify();
+    const prev=await info();
+    const manifest=new Blob([JSON.stringify(meta)]);
+    check(manifest.size<=32*1024*1024,'索引过大，请先使用本地备份。');
+    if(!confirm('将 '+meta.items.length+' 条记录和 '+blobs.size+' 个附件上传到私有库 '+initial.full_name+'。'+
+     (prev?'将更新最新备份，不会自动合并另一台设备的数据。请确认已先导入需要保留的内容。':'')+'提交历史会保留旧内容。继续吗？'))return false;
+    let i=0;
+    for(const [hash,b] of blobs){
+     progress('备份附件 '+(++i)+' / '+blobs.size);
+     const path=dir+'assets/'+hash+'.bin';
+     const existing=await api(path,{missing:true});
+     if(existing){check(existing.size===b.size,'云端存在异常附件，备份已停止。');continue}
+     await api(path,{put:{message:'Store attachment',content:await base64(b)}});
+    }
+    await verify();
+    const result=await api(index,{put:{message:'Save collection snapshot',content:await base64(manifest),sha:prev?.sha}});
+    check(result.content?.sha&&(await info())?.sha===result.content.sha,'未能确认新备份，请检查私有库。');
+    return true;
+   }
+  };
+ }
+ return {types,images,docs,limit,linkOK,pack,unpack,mergePlan,exportFile,connect};
+})();

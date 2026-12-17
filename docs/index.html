@@ -8,10 +8,12 @@
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="image" href="assets/collection-shirt.jpg">
 <link rel="stylesheet" href="lake.css?v=pearl1">
-<link rel="stylesheet" href="collection.css?v=pearl1">
+<link rel="stylesheet" href="collection.css?v=space05">
 <script defer src="suncalc.js"></script>
 <script defer src="lake.js?v=crystal1"></script>
-<script defer src="collection.js?v=pearl1"></script>
+<script defer src="vault.js?v=space05"></script>
+<script defer src="english.js?v=space05"></script>
+<script defer src="collection.js?v=space05"></script>
 </head>
 <body>
 <main>
@@ -23,7 +25,7 @@
    <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
   </button>
  </header>
- <button id="point" aria-label="打开我的收藏" aria-haspopup="dialog"><span>我的收藏</span></button>
+ <button id="point" aria-label="打开我的空间" aria-haspopup="dialog"><span>我的空间</span></button>
  <footer>
   <button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button>
  </footer>
@@ -57,31 +59,74 @@
  <div class="illustration" aria-hidden="true"></div>
  <div class="pane">
   <div class="libhead">
-   <button id="back" hidden aria-label="返回我的收藏"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
-   <h2 id="libTitle">我的收藏</h2><button class="close" aria-label="关闭收藏"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+   <button id="back" hidden aria-label="返回"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+   <h2 id="libTitle">我的空间</h2><button class="close" aria-label="关闭空间"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
   </div>
-  <div id="browse">
-   <div class="row search"><input id="find" type="search" placeholder="搜索标题、网址、标签或笔记" aria-label="搜索收藏"><button id="add" class="solid">＋ 新建收藏</button></div>
-   <div id="filters" role="group" aria-label="按类型筛选"><button data-kind="all">全部</button><button data-kind="image">图片</button><button data-kind="link">链接</button><button data-kind="memo">笔记</button></div>
+  <section id="browse">
+   <div id="spaces" class="segments" role="group" aria-label="选择空间">
+    <button data-space="library" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-5Z"/></svg>我的收藏</button>
+    <button data-space="english" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>英语学习</button>
+   </div>
+   <div class="row search"><input id="find" type="search" placeholder="搜索标题、标签或笔记" aria-label="搜索"><button id="add" class="solid">＋ 新建收藏</button></div>
+   <div id="filters" role="group" aria-label="按类型筛选"></div>
    <div id="items" aria-live="polite"></div>
-  </div>
+  </section>
   <form id="edit" hidden>
-   <button id="drop" type="button">
-    <svg viewBox="0 0 28 28"><rect x="2" y="2" width="21" height="21" rx="3"/><path d="M3 19l6-6 4 4 4-5 5 5"/><circle cx="16" cy="8" r="1.7"/><circle cx="22" cy="21" r="6" fill="currentColor" stroke="none"/><path d="M22 18v6m-3-3h6" stroke="#172431"/></svg>
-    <strong>点击上传或拖入图片</strong><small>也可以直接粘贴图片</small>
-   </button>
-   <input id="photo" type="file" hidden accept="image/png,image/jpeg,image/webp,image/avif">
-   <div id="picked" hidden><img alt="待保存的图片"><button type="button" id="removePhoto">移除图片</button></div>
-   <label>标题<input name="caption" maxlength="100" placeholder="给这份灵感起个名字" required></label>
-   <label class="url">原链接<svg viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 0l4-4a4.3 4.3 0 0 0-6-6l-3 3M14 11a4 4 0 0 0-6 0l-4 4a4.3 4.3 0 0 0 6 6l3-3"/></svg><input type="url" name="link" pattern="https?://.+" placeholder="https://" maxlength="3000"></label>
-   <div class="tagrow">标签<div id="chips"><span id="tags"></span><input id="newtag" autocomplete="off" aria-label="输入标签后按回车" maxlength="20" placeholder="＋ 添加"></div></div>
-   <label>笔记<textarea name="memo" maxlength="6000" rows="3" placeholder="你喜欢它的哪些细节？"></textarea></label>
+   <div class="segments" id="types" role="group" aria-label="内容类型"></div>
+   <div id="files">
+    <button id="drop" type="button">
+     <svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>
+     <strong></strong><small></small>
+    </button>
+    <input id="photo" type="file" hidden>
+    <div id="picked" hidden><img alt="已选图片" hidden><span></span><button type="button" id="removePhoto">移除</button></div>
+   </div>
+   <div id="titleLine"><label for="caption">标题</label><div id="sounds" hidden><button type="button" data-lang="en-GB">英音</button><button type="button" data-lang="en-US">美音</button></div><button id="analyze" type="button" hidden><svg viewBox="0 0 24 24"><path d="M10 3Q11 11 19 12 11 13 10 21 9 13 1 12 9 11 10 3ZM19 1v6m-3-3h6M20 17v5m-2.5-2.5h5"/></svg>AI 解析</button></div>
+   <input id="caption" name="caption" maxlength="2000" required autocomplete="off">
+   <p id="aiState" role="status"></p>
+   <label data-for="file">文件分类<input name="category" maxlength="80" placeholder="如学习资料、灵感参考"></label>
+   <label data-for="ai">模型<input name="model" maxlength="100" placeholder="模型名称或版本"></label>
+   <label data-for="ai">提示词<textarea name="prompt" maxlength="10000" placeholder="记录生成作品时使用的提示词"></textarea></label>
+   <label data-for="english"><span id="meaning">中文翻译</span><textarea name="translation" rows="2" maxlength="4000" placeholder="填写中文释义或翻译"></textarea></label>
+   <label data-for="sentence phrase">重点表达<input name="phrases" maxlength="500" placeholder="用逗号分隔重点词组"></label>
+   <label data-for="english"><span id="usage">语法与用法</span><textarea name="usage" rows="2" maxlength="5000" placeholder="记录句型或用法"></textarea></label>
+   <label data-for="english">关联收藏<select name="related"><option value="">无</option></select></label>
+   <label class="url" data-for="image link ai">原链接<input type="url" name="link" placeholder="https://" maxlength="3000"></label>
+   <div class="tagrow">标签<div id="chips"><span id="tags"></span><input id="newtag" autocomplete="off" aria-label="添加标签，按回车确认" maxlength="20" placeholder="＋ 添加"></div></div>
+   <label data-for="image link file memo ai">笔记<textarea name="memo" maxlength="6000" rows="3" placeholder="记下想法或值得回看的细节"></textarea></label>
+   <details data-for="english"><summary>添加来源与笔记</summary>
+    <label>来源网址<input type="url" name="source" maxlength="3000" placeholder="https://"></label>
+    <label>个人笔记<textarea name="note" maxlength="6000"></textarea></label>
+   </details>
   </form>
   <section id="detail" hidden></section>
+  <section id="manage" hidden>
+   <div class="statusbox"><b id="totals"></b><p>收藏保存在当前浏览器，清除网站数据会删除本地记录。请定期备份。</p></div>
+   <h3>GitHub 私有仓库</h3>
+   <div class="row"><div><b>手动云备份</b><p id="connected">尚未连接</p></div><button id="connect" class="solid">连接 GitHub</button></div>
+   <div class="tools" id="remoteOps" hidden><button id="pushData">备份到私有库</button><button id="pullData">从私有库导入</button></div>
+   <h3>本地备份</h3>
+   <button class="task" id="exportData">导出完整备份<small>包含收藏、英语条目和附件，请妥善保管</small></button>
+   <button class="task" id="importData">从备份导入<small>先预览再合并，跳过重复和冲突项</small></button>
+   <input id="restoreFile" type="file" hidden accept=".yun">
+   <button class="task" id="verifyData">检查本地数据<small>核对记录、关联和附件完整性</small></button>
+  </section>
+  <section id="auth" hidden>
+   <div class="statusbox">仅连接你名下的私有仓库。请使用短期精细权限令牌，只授权目标库的 Contents 读写权限。令牌直连 GitHub，关闭空间即断开。</div>
+   <form id="authForm" autocomplete="off">
+    <label>仓库名称<input id="repository" required value="yun-database" maxlength="100" pattern="[a-zA-Z0-9_.\-]+"></label>
+    <label>GitHub 精细权限令牌<input type="password" id="secret" required autocomplete="off" placeholder="github_pat_…"></label>
+    <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">前往 GitHub 创建令牌 ↗</a>
+    <button class="solid">验证并连接</button>
+   </form>
+   <p>连接后可手动备份和导入。备份保留在仓库历史中，删除本地条目不会清除历史。仅在自己的设备上操作。</p>
+  </section>
+  <p role="status" id="message"></p>
   <p role="alert" id="error"></p>
   <div class="endrow">
-   <span class="notice"><svg viewBox="0 0 24 24"><path d="M3 14l2.2-9h13.6L21 14M3 14h18v6H3zM17 17h1"/></svg>仅存于此浏览器，清除网站数据会删除收藏。</span>
-   <div id="actions" hidden><button id="cancel">取消</button><button id="save" class="solid" form="edit"><svg viewBox="0 0 24 24"><path d="M4 12l5 5 11-11"/></svg>保存收藏</button></div>
+   <span class="notice"><svg viewBox="0 0 24 24"><path d="M3 14l2.2-9h13.6L21 14M3 14h18v6H3zM17 17h1"/></svg>保存在此浏览器</span>
+   <button id="manager"><svg viewBox="0 0 24 24"><path d="M3 6h7m4 0h7M3 18h11m4 0h3M10 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM14 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM3 12h3m4 0h11M6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z"/></svg>数据管理</button>
+   <div id="actions" hidden><button id="cancel">取消</button><button id="save" class="solid" form="edit">保存收藏</button></div>
   </div>
  </div>
 </dialog>

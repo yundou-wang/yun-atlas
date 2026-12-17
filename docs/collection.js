@@ -1,8 +1,24 @@
 'use strict';
 {
- const lib=$('library'),form=$('edit'),detail=$('detail');
- const pane=lib.querySelector('.pane'), newtag=$('newtag'), drop=$('drop');
- let db,records=[],urls=[],tags=[],file,preview,kind='all',session=0;
+ const lib=$('library'),pane=lib.querySelector('.pane'),form=$('edit'),f=form.elements;
+ const detail=$('detail'),newtag=$('newtag'),drop=$('drop');
+ const labels={image:'图片',link:'链接',file:'文件',memo:'笔记',ai:'AI 作品',word:'单词',phrase:'短语',sentence:'句子'};
+ const mainTypes=['image','link','file','memo','ai'],langTypes=['word','phrase','sentence'];
+ const isEnglish=r=>langTypes.includes(r.kind);
+ let db,session=0,connection,controller,busy=false;
+ let records=[],urls=[],tags=[],file,preview,editing;
+ let page='browse',english=false,filter='all',kind='image';
+ function el(tag,text='',cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;return n}
+ function btn(text,action,cls=''){
+  const b=el('button',text,cls);b.type='button';b.onclick=action;return b;
+ }
+ function error(msg){
+  $('error').textContent=msg;$('error').scrollIntoView({block:'nearest'});
+ }
+ function message(msg){
+  $('message').textContent=msg;
+  if(msg)$('message').scrollIntoView({block:'nearest'});
+ }
  function openDB(){
   return new Promise((resolve,reject)=>{
    const req=indexedDB.open('yun-atlas-lakeside-v1',1);
@@ -10,110 +26,228 @@
    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
   });
  }
- function tx(op,arg){
+ // Read and mutate in one transaction, including duplicate checks across tabs.
+ async function transact(work){
+  db??=await openDB();
   return new Promise((resolve,reject)=>{
-   const t=db.transaction('items',op==='getAll'?'readonly':'readwrite');
-   const shop=t.objectStore('items'),r=op==='getAll'?shop.getAll():shop[op](arg);
-   t.oncomplete=()=>resolve(r.result);t.onabort=()=>reject(t.error);
+   const tx=db.transaction('items','readwrite'),store=tx.objectStore('items'),read=store.getAll();
+   let result;
+   read.onsuccess=()=>{
+    try{
+     for(const r of read.result){
+      if(!r.uid){
+       r.uid=crypto.randomUUID();r.tags??=[];
+       r.kind=r.image?'image':r.link?'link':'memo';store.put(r);
+      }
+     }
+     result=work?.(store,read.result);
+    }catch(e){tx.abort();reject(e)}
+   };
+   tx.oncomplete=()=>resolve(result??read.result.reverse());
+   tx.onabort=()=>reject(tx.error||Error('保存失败，请检查浏览器存储空间。'));
   });
  }
- function error(){ $('error').textContent='浏览器存储不可用或空间不足，请检查设置后重试。' }
- function clear(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[]}
- function el(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+ function clear(){
+  urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+  $('items').replaceChildren();detail.replaceChildren();
+ }
+ function fileUrl(blob){const url=URL.createObjectURL(blob);urls.push(url);return url}
  function picture(blob){
-  const img=new Image();img.alt='';img.loading='lazy';urls.push(img.src=URL.createObjectURL(blob));return img;
+  const img=new Image();img.alt='';img.loading='lazy';img.src=fileUrl(blob);return img;
+ }
+ function setBusy(v){
+  busy=v;
+  lib.querySelectorAll('button:not(.close),input,textarea,select').forEach(b=>{
+   if(v&&!b.disabled){b.disabled=true;b.dataset.busy='1'}
+   if(!v&&b.dataset.busy){b.disabled=false;delete b.dataset.busy}
+  });
+ }
+ async function run(fn){
+  if(busy)return;
+  const active=session;
+  setBusy(true);$('error').textContent='';message('');
+  try{await fn(()=>active===session&&lib.open)}
+  catch(e){
+   if(active!==session||!lib.open)return;
+   message('');
+   error(e instanceof SyntaxError?'无法识别备份文件。':e instanceof TypeError?'操作失败，请检查网络或文件格式。':e instanceof DOMException?'浏览器未能完成操作，请检查存储权限及剩余空间。':e.message);
+  }finally{if(active===session)setBusy(false)}
  }
  function panel(name,title){
-  clear();$('error').textContent='';$('libTitle').textContent=title;
-  for(const id of ['browse','edit','detail'])$(id).hidden=name!==id;
-  $('actions').hidden=name!=='edit';$('back').hidden=name==='browse';
-  pane.scrollTop=lib.scrollTop=0;
+  page=name;clear();English.stop();message('');$('error').textContent='';
+  $('libTitle').textContent=title;
+  for(const id of ['browse','edit','detail','manage','auth'])$(id).hidden=id!==name;
+  $('actions').hidden=name!=='edit';$('back').hidden=name==='browse';$('manager').hidden=name!=='browse';
+  $('secret').value='';lib.scrollTop=pane.scrollTop=0;
  }
- function read(item){
-  panel('detail','收藏详情');
-  detail.replaceChildren(el('h3',item.caption));
+ function download(blob,name){
+  const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ }
+ function speech(text,lang='en-US',label=''){
+  const b=btn(label,()=>English.speak(text,lang),'speak');
+  b.insertAdjacentHTML('afterbegin',path(English.voice));b.setAttribute('aria-label','朗读'+label);return b;
+ }
+ function update(item,field,done){
+  run(async alive=>{
+   const value=await transact((store,rows)=>{
+    const row=rows.find(x=>x.uid===item.uid);if(!row)throw Error('记录已删除，请重新打开空间。');
+    row[field]=!row[field];store.put(row);return row[field];
+   });
+   if(alive()){item[field]=value;done(value)}
+  });
+ }
+ function showDetail(item){
+  panel('detail',isEnglish(item)?labels[item.kind]+'详情':'收藏详情');
+  detail.append(el('h3',item.caption));
+  if(isEnglish(item)){
+   const group=el('div','','tools');
+   group.append(speech(item.caption,'en-GB','英音'),speech(item.caption,'en-US','美音'));
+   detail.append(group);
+  }
   if(item.image)detail.append(picture(item.image));
-  if(item.memo)detail.append(el('p',item.memo));
-  if(item.tags?.length)detail.append(el('p',item.tags.map(t=>'#'+t).join('　')));
-  if(item.link&&/^https?:\/\//i.test(item.link)){
+  if(item.attachment)detail.append(btn('下载 '+item.fileName,()=>download(item.attachment,item.fileName),'solid'));
+  for(const [key,name] of [['translation','中文释义'],['phrases','重点表达'],['usage',item.kind==='sentence'?'语法与用法':'例句与用法'],['category','文件分类'],['model','模型'],['prompt','提示词'],['memo','笔记']]){
+   if(item[key])detail.append(el('h4',name),el('p',item[key]));
+  }
+  if(item.tags.length)detail.append(el('p',item.tags.map(t=>'#'+t).join('　 ')));
+  if(item.link&&Vault.linkOK(item.link)){
    const a=el('a','打开原链接 ↗');a.href=item.link;a.target='_blank';a.rel='noopener noreferrer';detail.append(a);
   }
-  const remove=el('button','删除收藏');
-  remove.onclick=async()=>{
-   if(!confirm('确定删除这条收藏？'))return;
-   const active=session;
-   try{
-    await tx('delete',item.id);
-    if(active===session){records=records.filter(r=>r.id!==item.id);browse()}
-   }catch{error()}
-  };
-  detail.append(remove);$('back').focus({preventScroll:true});
+  const related=records.find(r=>r.uid===item.related&&!isEnglish(r));
+  if(related)detail.append(btn('关联收藏 · '+related.caption,()=>{switchSpace(false);showDetail(related)}));
+  const controls=el('div','','tools');
+  if(isEnglish(item))controls.append(btn(item.mastered?'重新复习':'标记已掌握',()=>update(item,'mastered',()=>browse())));
+  controls.append(btn('编辑',()=>editor(item)),btn('删除',()=>{
+   if(!confirm('确定删除这条记录？已导出的备份不受影响。'))return;
+   run(async alive=>{
+    await transact((store,rows)=>{
+     store.delete(item.id);
+     for(const r of rows)if(r.related===item.uid){r.related='';store.put(r)}
+    });
+    const data=await transact();if(alive()){records=data;browse()}
+   });
+  }));
+  detail.append(controls);$('back').focus({preventScroll:true});
  }
- // Read the current row first so that a deleted item cannot reappear from another tab.
- function toggleLike(item,b){
-  b.disabled=true;
-  const t=db.transaction('items','readwrite'),store=t.objectStore('items'),req=store.get(item.id);
-  req.onsuccess=()=>{
-   if(req.result)store.put({...req.result,liked:!req.result.liked});
-  };
-  t.oncomplete=()=>{
-   b.disabled=false;
-   if(!req.result){b.closest('.card')?.remove();return}
-   item.liked=!req.result.liked;b.setAttribute('aria-pressed',String(item.liked));
-  };
-  t.onabort=()=>{b.disabled=false;error()};
- }
- function renderItems(){
-  clear();
-  const list=$('items');list.replaceChildren();
-  const key=$('find').value.trim().toLowerCase();
-  for(const b of $('filters').children)b.setAttribute('aria-pressed',String(kind===b.dataset.kind));
-  for(const item of records){
-   if(kind!=='all'&&!item[kind])continue;
-   if(![item.caption,item.memo,item.link,...(item.tags||[])].join(' ').toLowerCase().includes(key))continue;
-   const card=el('div',''),open=el('button',item.caption),like=el('button','');
-   card.className='card';open.className='entry';open.title=item.caption;
-   open.prepend(item.image?picture(item.image):el('span',item.link?'↗ 链接':'笔记'));
-   open.onclick=()=>read(item);
-   like.className='like';like.setAttribute('aria-label','喜欢 '+item.caption);
-   like.setAttribute('aria-pressed',String(!!item.liked));
-   like.innerHTML=path('M12 21 3.6 12.4C-2 5.7 6.6-1 12 5.8 17.4-1 26 5.7 20.4 12.4Z');
-   like.onclick=()=>toggleLike(item,like);
-   card.append(open,like);list.append(card);
+ function card(item){
+  const box=el('div','','card'),open=btn('',()=>showDetail(item),'entry');open.title=item.caption;
+  if(isEnglish(item)){
+   open.append(el('b',item.caption),el('small',item.translation||'待补充翻译'));
+   const kindText=el('small',item.mastered?'已掌握':labels[item.kind],'langKind');
+   box.append(open,kindText,speech(item.caption));return box;
   }
-  if(!list.childElementCount)list.append(el('p',records.length?'没有匹配的收藏':'从一张图片、一条链接或一句笔记开始。'));
+  const type=item.kind==='file'?item.fileName.split('.').pop().toUpperCase():labels[item.kind];
+  const tile=item.image?picture(item.image):el('span',type,'tile '+item.kind);
+  open.append(tile,document.createTextNode(item.caption));
+  const like=btn('',()=>update(item,'liked',v=>like.setAttribute('aria-pressed',String(v))),'like');
+  like.setAttribute('aria-label','喜欢 '+item.caption);
+  like.setAttribute('aria-pressed',String(!!item.liked));
+  like.innerHTML=path('M12 21 3.6 12.4C-2 5.7 6.6-1 12 5.8 17.4-1 26 5.7 20.4 12.4Z');
+  box.append(open,like);return box;
+ }
+ function render(){
+  clear();
+  const list=$('items'),key=$('find').value.trim().toLowerCase();
+  list.scrollTop=0;list.classList.toggle('language',english);
+  for(const b of $('filters').children)b.setAttribute('aria-pressed',String(filter===b.dataset.kind));
+  const matching=records.filter(r=>{
+   if(isEnglish(r)!==english)return false;
+   if(filter==='review'){if(r.mastered)return false}
+   else if(filter!=='all'&&filter!==r.kind&&!(['image','link','memo'].includes(filter)&&r[filter]))return false;
+   return !key||[r.caption,r.memo,r.link,r.translation,r.phrases,r.usage,r.category,r.fileName,r.model,r.prompt,...r.tags].join(' ').toLowerCase().includes(key);
+  });
+  if(!matching.length){
+   list.append(el('p',key?'没有匹配的记录':filter==='review'?'暂无待复习的内容':filter!=='all'?'这个分类还没有内容':english?'从一个单词、一段短语或一句英文开始。':'从一张图片、一条链接或一份文件开始。'));return;
+  }
+  let i=0;
+  function batch(){
+   const end=Math.min(matching.length,i+60);
+   for(;i<end;i++)list.append(card(matching[i]));
+   if(i<matching.length){
+    const more=btn('显示更多',()=>{more.remove();batch()},'more');list.append(more);
+   }
+  }
+  batch();
+ }
+ function kinds(container,values,current,handler){
+  container.replaceChildren();
+  for(const v of values){
+   const b=btn(labels[v]||(v==='review'?'复习':'全部'),()=>handler(v));
+   b.dataset.kind=v;b.setAttribute('aria-pressed',String(v===current));container.append(b);
+  }
  }
  function browse(){
-  panel('browse','我的收藏');detail.replaceChildren();renderItems();
+  panel('browse','我的空间');
+  for(const b of $('spaces').children)b.setAttribute('aria-pressed',String((b.dataset.space==='english')===english));
+  $('find').placeholder=english?'搜索英文或中文':'搜索标题、标签或笔记';
+  $('add').textContent=english?'＋ 新增英语':'＋ 新建收藏';
+  kinds($('filters'),english?['all',...langTypes,'review']:['all',...mainTypes],filter,v=>{filter=v;render()});
+  render();
  }
- function resetFilters(){kind='all';$('find').value=''}
- $('find').oninput=renderItems;
- $('filters').onclick=e=>{
-  if(e.target.dataset.kind){kind=e.target.dataset.kind;renderItems()}
+ function switchSpace(to){english=to;filter='all';$('find').value='';browse()}
+ for(const b of $('spaces').children)b.onclick=()=>switchSpace(b.dataset.space==='english');
+ $('point').onclick=()=>{
+  session++;controller=new AbortController();switchSpace(false);lib.showModal();
+  run(async alive=>{const data=await transact();if(alive()){records=data;render()}});
  };
- $('point').onclick=async()=>{
-  const active=++session;
-  resetFilters();browse();lib.showModal();
-  try{
-   db??=await openDB();
-   const data=await tx('getAll');
-   if(session!==active)return;
-   records=data.reverse();
-   if(!$('browse').hidden)renderItems();
-  }catch{error()}
+ $('find').oninput=render;
+ lib.onclose=()=>{
+  session++;controller?.abort();connection=null;setBusy(false);English.stop();clear();resetForm();
+  $('secret').value='';$('repository').value='yun-database';$('connected').textContent='';$('find').value='';records=[];f.related.replaceChildren();
  };
  function resetForm(){
-  form.reset();choose();tags=[];renderTags();
+  form.reset();editing=null;file=null;if(preview)URL.revokeObjectURL(preview);preview=null;
+  $('picked').querySelector('img').removeAttribute('src');tags=[];renderTags();
  }
- lib.onclose=()=>{
-  session++;resetForm();clear();records=[];detail.replaceChildren();$('items').replaceChildren();
+ $('add').onclick=()=>editor();
+ $('back').onclick=$('cancel').onclick=()=>{
+  if(page==='auth'){manage();return}
+  resetForm();browse();$('add').focus({preventScroll:true});
  };
- $('add').onclick=()=>{
-  resetForm();panel('edit','新建收藏');
-  if(innerWidth>730)form.elements.caption.focus({preventScroll:true});
- };
- $('back').onclick=$('cancel').onclick=()=>{resetForm();browse();$('add').focus({preventScroll:true})};
-
+ function editor(item){
+  resetForm();editing=item;
+  panel('edit',item?'编辑记录':english?'新增英语':'新建收藏');
+  f.related.replaceChildren(new Option('无',''));
+  for(const r of records)if(!isEnglish(r))f.related.add(new Option(r.caption,r.uid));
+  if(item){
+   for(const k of ['caption','link','memo','model','prompt','category','translation','usage','related','phrases'])
+    f[k].value=item[k]||'';
+   f.source.value=item.link||'';f.note.value=item.memo||'';
+   tags=[...item.tags];renderTags();file=item.image||item.attachment;
+  }
+  setType(item?.kind||(labels[filter]?filter:english?'word':'image'));
+  if(innerWidth>730)f.caption.focus({preventScroll:true});
+ }
+ function setType(value){
+  English.stop();
+  if(file&&((value==='file')!==(kind==='file')||!['file','ai','image'].includes(value))&&!editing){
+   if(!confirm('切换后将移除当前附件，继续吗？'))return;
+   file=null;
+  }
+  form.scrollTop=0;kind=value;
+  kinds($('types'),english?langTypes:mainTypes,kind,setType);
+  $('types').hidden=!!editing;
+  for(const block of form.querySelectorAll('[data-for]')){
+   const allowed=block.dataset.for.split(' ');
+   block.hidden=!(allowed.includes(kind)||(english&&allowed.includes('english')));
+   for(const control of block.querySelectorAll('input,textarea,select'))control.disabled=block.hidden;
+   if(block.tagName==='DETAILS')block.open=english&&!!(f.note.value||f.source.value);
+  }
+  $('analyze').hidden=$('sounds').hidden=!english;
+  $('titleLine').querySelector('label').textContent=english?(kind==='sentence'?'英文原文':'英文'+labels[kind]):'标题';
+  f.caption.placeholder=english?'输入或粘贴英文'+labels[kind]:kind==='file'?'上传后自动使用文件名，可修改':'给这份灵感起个名字';
+  f.link.required=kind==='link';
+  $('usage').textContent=kind==='sentence'?'语法与用法':'双语例句与用法';
+  $('meaning').textContent=kind==='word'?'词性与释义':'中文翻译';
+  $('save').textContent=editing?'保存更改':english||kind==='file'?'保存'+labels[kind]:'保存收藏';
+  $('files').hidden=!['file','image','ai'].includes(kind);
+  const doc=kind==='file';
+  $('photo').accept=doc?'.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.md,.txt,.csv':Vault.images.join(',');
+  drop.querySelector('strong').textContent=doc?'选择文件或拖到这里':'点击上传或拖入图片';
+  drop.querySelector('small').textContent=doc?'PDF、Word、PPT、Excel、Markdown、TXT、CSV · 20 MB 内':'也可以直接粘贴图片 · 20 MB 内';
+  showFile();
+ }
  function renderTags(){
   $('tags').replaceChildren();
   tags.forEach((label,i)=>{
@@ -134,49 +268,136 @@
   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();commitTag()}
  };
  newtag.onblur=commitTag;
- function choose(image){
-  if(image&&(!/^image\/(jpeg|png|webp|avif)$/.test(image.type)||image.size>20*1024*1024)){
-   $('error').textContent='请使用 20 MB 以内的 JPG、PNG、WebP 或 AVIF 图片。';return;
-  }
-  $('error').textContent='';$('photo').value='';
+ function showFile(){
+  const img=$('picked').querySelector('img'),name=$('picked').querySelector('span');
   if(preview)URL.revokeObjectURL(preview);
-  file=image;preview=null;drop.hidden=!!file;$('picked').hidden=!file;
-  const img=$('picked').querySelector('img');
-  if(file)img.src=preview=URL.createObjectURL(file);
-  else img.removeAttribute('src');
+  preview=null;img.removeAttribute('src');img.hidden=true;name.textContent='';
+  drop.hidden=!!file;$('picked').hidden=!file;
+  if(!file)return;
+  if(kind==='file')name.textContent=file.name||editing?.fileName;
+  else{img.hidden=false;img.src=preview=URL.createObjectURL(file)}
+ }
+ function choose(next){
+  $('photo').value='';$('error').textContent='';
+  if(!next||busy)return;
+  if(next.size>Vault.limit||!next.size)return error('文件须非空且不超过 20 MB。');
+  if(kind==='file'){
+   if(!Vault.docs.test(next.name)||/[\\/\x00-\x1f]/.test(next.name))return error('请使用列表内的文档格式。');
+  }else if(!Vault.images.includes(next.type))return error('请使用 JPG、PNG、WebP 或 AVIF 图片。');
+  if(!f.caption.value.trim())f.caption.value=next.name.replace(/\.[^.]+$/,'');
+  file=next;showFile();
  }
  drop.onclick=()=>$('photo').click();
- $('photo').onchange=()=>{if($('photo').files.length)choose($('photo').files[0])};
+ $('photo').onchange=()=>choose($('photo').files[0]);
  drop.ondragover=e=>{e.preventDefault();drop.classList.add('hover')};
  drop.ondragleave=()=>drop.classList.remove('hover');
- drop.ondrop=e=>{
-  e.preventDefault();drop.classList.remove('hover');
-  if(e.dataTransfer.files.length)choose(e.dataTransfer.files[0]);
- };
- $('removePhoto').onclick=()=>choose();
+ drop.ondrop=e=>{e.preventDefault();drop.ondragleave();choose(e.dataTransfer.files[0])};
+ $('removePhoto').onclick=()=>{file=null;showFile()};
  document.addEventListener('paste',e=>{
-  if(lib.open&&!form.hidden&&e.clipboardData?.files.length){
+  if(lib.open&&page==='edit'&&!busy&&!$('files').hidden&&e.clipboardData?.files.length){
    e.preventDefault();choose(e.clipboardData.files[0]);
   }
  });
- form.onsubmit=async e=>{
-  e.preventDefault();
-  if($('save').disabled)return;
-  commitTag();
-  const data=new FormData(form),caption=data.get('caption').trim();
-  if(!caption){$('error').textContent='请填写标题。';return}
-  const active=session,item={caption,memo:data.get('memo'),link:data.get('link'),image:file,tags:[...tags]};
-  $('save').disabled=true;
-  try{
-   db??=await openDB();
-   item.id=await tx('add',item);
-   if(active!==session)return;
-   records.unshift(item);resetForm();resetFilters();browse();$('add').focus({preventScroll:true});
-  }catch{error()}finally{$('save').disabled=false}
+ for(const b of $('sounds').children){
+  b.insertAdjacentHTML('afterbegin',path(English.voice));b.onclick=()=>English.speak(f.caption.value,b.dataset.lang);
+ }
+ $('analyze').onclick=()=>English.analyze(form,kind);
+ form.onsubmit=e=>{
+  e.preventDefault();commitTag();
+  const caption=f.caption.value.trim(),link=(english?f.source:f.link).value.trim();
+  if(!caption)return error('请填写标题或英文原文。');
+  if(!Vault.linkOK(link))return error('请输入以 https:// 或 http:// 开头的网址。');
+  if(kind==='file'&&!file)return error('请先添加文件。');
+  if(kind==='image'&&!file&&!editing)return error('请先添加图片，或切换到链接或笔记。');
+  const item={uid:editing?.uid||crypto.randomUUID(),kind,caption,link,tags:[...tags],memo:(english?f.note:f.memo).value};
+  if(kind==='file'){
+   item.attachment=file;item.fileName=file.name||editing?.fileName;item.category=f.category.value;
+  }else if(file)item.image=file;
+  if(kind==='ai'){item.model=f.model.value;item.prompt=f.prompt.value}
+  if(english){
+   item.translation=f.translation.value;item.usage=f.usage.value;item.related=f.related.value;
+   if(kind!=='word')item.phrases=f.phrases.value;
+  }
+  const previous=editing;
+  run(async alive=>{
+   await transact((store,rows)=>{
+    if(previous){
+     const old=rows.find(r=>r.uid===item.uid);
+     if(!old)throw Error('记录已删除，请重新打开空间。');
+     store.put({...item,id:old.id,liked:old.liked,mastered:old.mastered});
+    }else store.add(item);
+   });
+   const data=await transact();if(!alive())return;
+   records=data;resetForm();switchSpace(english);$('add').focus({preventScroll:true});
+  });
  };
+ function manage(){
+  panel('manage','数据管理');
+  $('totals').textContent=records.length+' 条记录 · '+records.filter(r=>r.attachment||r.image).length+' 个附件';
+  $('connected').textContent=connection?'已连接 '+connection.name:'尚未连接';
+  $('connect').textContent=connection?'断开连接':'连接 GitHub';
+  $('remoteOps').hidden=!connection;
+ }
+ $('manager').onclick=()=>manage();
+ $('connect').onclick=()=>{
+  if(connection){connection=null;manage()}else panel('auth','连接 GitHub');
+ };
+ $('authForm').onsubmit=e=>{
+  e.preventDefault();
+  const token=$('secret').value.trim();$('secret').value='';
+  run(async alive=>{
+   message('正在验证私有仓库…');
+   const remote=await Vault.connect($('repository').value.trim(),token,controller.signal);
+   if(alive()){connection=remote;manage();message('已连接。点击备份才会上传，目前未传输收藏。')}
+  });
+ };
+ function backup(action){
+  run(async alive=>{
+   message('正在核对记录和附件…');
+   const data=await transact(),packed=await Vault.pack(data);
+   if(!alive())return;
+   records=data;
+   if(action==='cloud'){
+    if(await connection.push(packed,t=>{if(alive())message(t)})&&alive())message('备份成功，GitHub 已确认 '+data.length+' 条记录。');
+    else if(alive())message('已取消。');
+   }else if(action==='export'){
+    download(Vault.exportFile(packed),'Yun-'+new Date().toISOString().slice(0,10)+'.yun');
+    message('已生成本地备份，请确认下载完成。');
+   }else{
+    const ids=new Set(data.map(i=>i.uid));
+    const broken=data.filter(i=>i.related&&!ids.has(i.related)).length;
+    message('校验完成，'+ids.size+' 条记录，'+packed.blobs.size+' 个独立附件，'+broken+' 个失效关联。');
+   }
+  });
+ }
+ function restore(file){
+  run(async alive=>{
+   message('正在读取并校验备份…');
+   const incoming=file?await Vault.unpack(file):await connection.pull(t=>{if(alive())message(t)});
+   const local=await Vault.pack(await transact());
+   if(!alive())return;
+   const {additions,duplicate,conflict}=Vault.mergePlan(local,incoming);
+   const summary='新增 '+additions.length+' 条，重复 '+duplicate+' 条，冲突 '+conflict+' 条。重复和冲突项保留本机版本。';
+   if(!additions.length)return message(summary);
+   if(!confirm(summary+'\n'+additions.slice(0,4).map(x=>x.caption.slice(0,40)).join('\n')+'\n确认导入？'))return message('已取消，数据未更改。');
+   const added=await transact((store,rows)=>{
+    const existing=new Set(rows.map(r=>r.uid));
+    const fresh=additions.filter(r=>!existing.has(r.uid));
+    for(const r of fresh)store.add(r);
+    return fresh.length;
+   });
+   const data=await transact();if(!alive())return;
+   records=data;manage();message('已导入 '+added+' 条，原有记录已保留。');
+  });
+ }
+ $('exportData').onclick=()=>backup('export');
+ $('verifyData').onclick=()=>backup('verify');
+ $('pushData').onclick=()=>backup('cloud');
+ $('pullData').onclick=()=>restore();
+ $('importData').onclick=()=>$('restoreFile').click();
+ $('restoreFile').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)restore(file)};
  lib.onpointermove=e=>{
   if(reduced.matches||e.pointerType==='touch')return;
-  const r=lib.getBoundingClientRect();
-  lib.style.setProperty('--ray',Math.round(100*(e.clientX-r.left)/r.width)+'%');
+  const r=lib.getBoundingClientRect();lib.style.setProperty('--ray',Math.round(100*(e.clientX-r.left)/r.width)+'%');
  };
 }
