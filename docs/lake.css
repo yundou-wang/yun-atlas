@@ -38,26 +38,10 @@ h2{font-size:20px;letter-spacing:.045em;font-weight:500}
 .close{width:42px;font:300 28px/1 Arial;margin-right:-10px}
 select,input,textarea{font:inherit;border:1px solid #fff3;color:inherit;background:#ffffff0f;border-radius:9px;padding:10px;min-width:0}
 select{background:#2a3543;padding:6px}
-.hint,#notice,#error{font-size:13px;color:#e0e7ef}
+#notice,#error{font-size:13px;color:#e0e7ef}
 #notice:not(:empty),#error:not(:empty){margin:8px 0 14px;color:#ffe7c5}
-#library{width:min(530px,92vw)}
-.search{gap:10px;margin:20px 0}
-.search input{flex:1}
-.solid{border-radius:10px;background:white;color:#182431;padding:0 16px;font-weight:500}
-#items button{border-top:1px solid #fff2;justify-content:flex-start;padding:13px 0;width:100%;text-align:left;overflow-wrap:anywhere}
-#items img{width:64px;height:50px;object-fit:cover;border-radius:6px}
-#items:empty{display:none}
-#items p{padding:26px 0;text-align:center;color:#dce3e9}
-#edit label{display:block;font-size:14px;margin:13px 0}
-#edit input,textarea{width:100%;display:block;margin-top:6px}
-#detail{overflow-wrap:anywhere}
-#detail img{width:100%;max-height:42vh;object-fit:contain}
-#detail p{white-space:pre-wrap;margin:12px 0}
-#detail a{color:white}
-#detail button{display:inline-flex;margin-right:22px}
 @media(max-width:600px){#clock{font-size:15px}#settings{font-size:13px}dialog{padding:14px 18px 22px}footer{gap:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#libTitle{overflow-wrap:anywhere}
 .close{flex-shrink:0}
 
 #point:before{filter:opacity(var(--glow,1))}
