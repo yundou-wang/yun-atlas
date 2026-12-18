@@ -21,8 +21,11 @@
  }
  function openDB(){
   return database??=new Promise((resolve,reject)=>{
-   const req=indexedDB.open('yun-atlas-lakeside-v1',1);
-   req.onupgradeneeded=()=>req.result.createObjectStore('items',{keyPath:'id',autoIncrement:true});
+   const req=indexedDB.open(demo?'yun-word-preview-five-v2':'yun-atlas-lakeside-v1',1);
+   req.onupgradeneeded=()=>{
+    const store=req.result.createObjectStore('items',{keyPath:'id',autoIncrement:true});
+    if(demo)for(const row of demoRows())store.add(row);
+   };
    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
   }).catch(e=>{database=null;throw e});
  }
@@ -95,7 +98,7 @@
   page=name;detailOrigin=null;clear();English.stop();message('');$('error').textContent='';
   $('libTitle').textContent=title;
   for(const id of ['browse','edit','detail','manage','auth'])$(id).hidden=id!==name;
-  $('actions').hidden=name!=='edit';$('back').hidden=name==='browse';$('manager').hidden=name!=='browse';
+  $('actions').hidden=name!=='edit';$('back').hidden=name==='browse';$('manager').hidden=!!demo||name!=='browse';
   $('secret').value='';lib.scrollTop=pane.scrollTop=0;
  }
  function download(blob,name){
@@ -233,7 +236,7 @@
  $('point').onclick=()=>openSpace(false);
  const refreshStudy=initStudy(async()=>{
   const data=await transact();
-  return data.filter(isEnglish).map(({uid,caption})=>({uid,caption}));
+  return data.filter(isEnglish).map(({uid,caption,kind,translation,tags})=>({uid,caption,kind,translation,tags}));
  },target=>openSpace(true,target));
  $('find').oninput=render;
  lib.onclose=()=>{

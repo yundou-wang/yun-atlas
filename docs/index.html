@@ -14,8 +14,11 @@
 <script defer src="lake.js?v=light01"></script>
 <script defer src="vault.js?v=space05"></script>
 <script defer src="english.js?v=space05"></script>
-<script defer src="study.js?v=light01"></script>
-<script defer src="collection.js?v=study09"></script>
+<script defer src="demo.js?v=five02"></script>
+<script defer src="relations.js?v=five02"></script>
+<script defer src="study.js?v=five02"></script>
+<script defer src="collection.js?v=five02"></script>
+<link rel="stylesheet" href="relations.css?v=five02">
 </head>
 <body>
 <main>
@@ -93,7 +96,20 @@
   <rect width="1329" height="1183" fill="url(#studyLamp)"/>
  </g>
  </svg>
+ <div id="focusShade"></div>
  <div id="words" role="group" aria-label="英语节点"></div>
+ <section id="graph" aria-label="单词关系" hidden>
+  <div id="mapArea"><svg id="threads" aria-hidden="true"></svg><div id="labels"></div></div>
+  <div id="relationTools">
+   <div id="relatedPages" class="crystal" hidden><button aria-label="上一组">‹</button><span></span><button aria-label="下一组">›</button></div>
+   <div id="modes" class="crystal" role="group" aria-label="选择关系"></div>
+   <button id="memory"><svg viewBox="0 0 24 24"><path d="M10 4Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 4ZM18 1V7M15 4H21M19 16V20M17 18H21"/></svg>AI 串词记忆</button>
+  </div>
+  <section id="storyCard" class="crystal" hidden>
+   <div class="storyHead"><button id="exitStory">‹ 返回单词</button><span id="storySource"></span><button id="pickStory">换一组</button></div>
+   <p id="storyEn" lang="en"></p><p id="storyZh"></p>
+  </section>
+ </section>
  <button id="returnLake" aria-label="返回湖畔"><i aria-hidden="true"></i><span>返回湖畔</span></button>
  <div id="studyBar" class="crystal">
   <button id="wordBook" aria-label="英语列表与复习" title="英语列表与复习" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg></button>
@@ -104,6 +120,18 @@
  </div>
  <p id="studyStatus" role="status" hidden></p>
 </section>
+<dialog id="compose" aria-labelledby="storyTitle">
+ <div class="row"><h2 id="storyTitle">AI 串词记忆</h2><button class="close" aria-label="关闭">×</button></div>
+ <div id="chosen"></div>
+ <input id="matchWord" placeholder="搜索已收藏的单词" aria-label="查找单词">
+ <div id="choices"></div>
+ <div class="row"><button id="copyPrompt">复制串词要求</button><button id="generate">本机生成</button></div>
+ <p id="storyHint" role="status"></p>
+ <label>场景名称<input id="storyName" maxlength="30" placeholder="比如，社区服务中心"></label>
+ <label>英文<textarea id="storyText" rows="3" maxlength="1200" placeholder="填写或粘贴包含这些单词的例句"></textarea></label>
+ <label>中文<textarea id="storyMeaning" rows="2" maxlength="1200" placeholder="填写译文"></textarea></label>
+ <button id="confirmStory">查看场景</button>
+</dialog>
 <dialog id="panel" class="crystal" aria-labelledby="lightTitle">
  <div class="row heading"><h2 id="lightTitle">时间与光线</h2><time id="panelClock"></time><button class="close" aria-label="关闭设置"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
  <label class="row sync"><span id="cycle"></span>跟随真实日照<input type="checkbox" role="switch" id="live"></label>

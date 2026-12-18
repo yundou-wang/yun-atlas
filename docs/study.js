@@ -49,6 +49,7 @@ function initStudy(read,show){
  initStudyLight();
  const back=$('returnLake'),pages=$('wordPages'),status=$('studyStatus');
  let words=[],page=0,generation=0,opened=false;
+ const graph=initRelations(show);
  function layout(){
   if(!opened)return;
   const w=field.clientWidth,h=field.clientHeight;
@@ -67,11 +68,11 @@ function initStudy(read,show){
    const [x,y]=cells[i];
    b.className='studyDot'+(entry?'':' first');
    b.dataset.uid=entry?.uid||'new';
-   b.setAttribute('aria-haspopup','dialog');
+   if(entry?.kind!=='word')b.setAttribute('aria-haspopup','dialog');
    tag.textContent=entry?.caption||'添加第一个单词';
    b.append(tag);
    b.style.left=x*100+'%';b.style.top=y*100+'%';b.style.setProperty('--delay',-(i%17)*.73+'s');
-   b.onclick=()=>show(entry?.uid||'new');
+   b.onclick=()=>entry?.kind==='word'?graph.select(entry):show(entry?.uid||'new');
    b.onfocus=b.onpointerenter=()=>{
     tag.style.removeProperty('--shift');
     const rect=tag.getBoundingClientRect();
@@ -79,7 +80,7 @@ function initStudy(read,show){
    };
    fragment.append(b);
   });
-  field.replaceChildren(fragment);
+  field.replaceChildren(fragment);graph.update(words);
   if(old)Array.from(field.children).find(b=>b.dataset.uid===old)?.focus({preventScroll:true});
  }
  // Spread the first entries across open sky and water, then fill free cells without overlap.
@@ -115,8 +116,11 @@ function initStudy(read,show){
  function route(){
   const enter=location.hash==='#study';
   if(enter===opened)return;
+  // Leaving the sample returns to the real library and its own light preference.
+  if(!enter&&demo){location.replace(location.pathname);return}
   if($('library').open)$('library').close();
   if($('panel').open)$('panel').close();
+  if($('compose').open)$('compose').close();
   opened=enter;
   document.body.classList.toggle('in-study',enter);
   // Move the same clock and controls out of the inactive, inert scene.
@@ -127,7 +131,7 @@ function initStudy(read,show){
   if(enter){
    room.focus({preventScroll:true});page=0;refresh();
   }else{
-   generation++;words=[];field.replaceChildren();pages.hidden=status.hidden=true;
+   graph.close();generation++;words=[];field.replaceChildren();pages.hidden=status.hidden=true;
    $('englishPoint').focus({preventScroll:true});
   }
  }
@@ -142,7 +146,7 @@ function initStudy(read,show){
  $('wordPrev').onclick=()=>{page--;layout()};
  $('wordNext').onclick=()=>{page++;layout()};
  document.addEventListener('keydown',e=>{
-  if(opened&&e.key==='Escape'&&!e.repeat&&!$('library').open&&!$('panel').open){e.preventDefault();leave()}
+  if(opened&&e.key==='Escape'&&!e.repeat&&!$('library').open&&!$('panel').open&&!$('compose').open){e.preventDefault();if(!graph.dismiss())leave()}
  });
  window.addEventListener('hashchange',route);
  window.addEventListener('popstate',route);
