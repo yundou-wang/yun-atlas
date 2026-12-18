@@ -1,5 +1,5 @@
 /* 固定的烟灰底色，只有背后的湖景随日照变化。 */
-body:has(#library[open]) #point{opacity:0}
+body:has(#library[open]) #portals{visibility:hidden}
 #library{
  --round:24px;--mist:#f1f5fbea;--tone:rgba(50,52,58,.43);--blur:16px;--muted:#f1f5fbea;--highlight:white;--focus:#ffffffde;
  --gloss:radial-gradient(66% 64% at 101% -16%,#f9fdff55,transparent 69%),radial-gradient(85% 76% at 50% 124%,#deeeff42,transparent 62%),linear-gradient(133deg,#e6ecf124,#07101f28 55%,#13213732);
@@ -158,8 +158,6 @@ body:has(#library[open]) #point{opacity:0}
 #library .segments{display:flex;align-items:center;gap:2px;border:1px solid #ffffff49;background:#1017283b;border-radius:25px;box-shadow:inset 0 2px 5px #11202e36,0 1px 1px #fff2;height:39px;padding:3px;margin-bottom:14px}
 #library .segments button{color:#f4f8ff;flex:1;gap:7px;height:100%;white-space:nowrap;border-radius:22px}
 #library .segments [aria-pressed=true]{background:var(--action);color:#202837;text-shadow:none;box-shadow:var(--button-shadow);font-weight:600}
-#library #spaces{height:43px;margin-bottom:18px}
-#library #spaces button{font-size:14px}
 #library svg{width:16px;flex:none}
 #library #drop svg{width:24px}
 #library .search{margin-bottom:13px}
@@ -228,7 +226,6 @@ body:has(#library[open]) #point{opacity:0}
  #filters{gap:10px}
  #library #edit select{font-size:16px}
  #library .notice{font-size:11px}
- #library #spaces button{font-size:13px}
  #library .solid{font-size:12px}
  #library #manager{min-height:38px}
  #library #drop{height:98px}

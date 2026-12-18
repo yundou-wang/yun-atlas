@@ -7,13 +7,15 @@
 <title>YUN · 湖畔</title>
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="image" href="assets/collection-shirt.jpg">
-<link rel="stylesheet" href="lake.css?v=pearl1">
-<link rel="stylesheet" href="collection.css?v=space05">
+<link rel="stylesheet" href="lake.css?v=study09">
+<link rel="stylesheet" href="collection.css?v=study09">
+<link rel="stylesheet" href="study.css?v=study09">
 <script defer src="suncalc.js"></script>
-<script defer src="lake.js?v=crystal1"></script>
+<script defer src="lake.js?v=study09"></script>
 <script defer src="vault.js?v=space05"></script>
 <script defer src="english.js?v=space05"></script>
-<script defer src="collection.js?v=space05"></script>
+<script defer src="study.js?v=study10"></script>
+<script defer src="collection.js?v=study09"></script>
 </head>
 <body>
 <main>
@@ -25,11 +27,71 @@
    <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
   </button>
  </header>
- <button id="point" aria-label="打开我的空间" aria-haspopup="dialog"><span>我的空间</span></button>
+ <div id="portals">
+  <svg class="thread" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+   <path d="M0 100L100 0" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <button class="portal" id="point" aria-haspopup="dialog" aria-controls="library"><span>我的收藏</span></button>
+  <button class="portal" id="englishPoint" aria-controls="study"><span>英语学习</span></button>
+ </div>
  <footer>
   <button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button>
  </footer>
 </main>
+<section id="study" aria-label="湖畔英语学习室" inert tabindex="-1">
+ <img class="studyLake" src="assets/study-lake.png" alt="" fetchpriority="low">
+ <svg class="actor" viewBox="0 0 1329 1183" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs><clipPath id="person">
+ <path clip-rule="evenodd" d="
+ M410 1183 Q409 1148 419 1116
+ C392 1089 395 1074 388 1062 Q378 1052 360 1030
+ C313 967 288 897 262 823 L253 791
+ Q239 776 224 741 Q199 698 204 626
+ Q204 579 220 552 L247 490 L257 478
+ C264 403 292 341 338 306
+ Q354 259 379 233
+ C355 170 402 119 462 100
+ Q510 81 546 86 C590 92 617 129 639 166 C651 188 666 182 682 187 Q703 191 711 207
+ Q723 180 760 160
+ Q767 104 894 11 Q912 78 899 119
+ Q945 123 980 153 Q1019 175 1030 207
+ L1159 230 L1093 282 Q1089 291 1086 293
+ Q1093 323 1084 348
+ Q1104 373 1113 380 Q1130 386 1151 411
+ C1192 454 1244 480 1298 533 L1329 550 L1329 862
+ Q1299 868 1266 865 Q1186 881 1150 878
+ Q1097 877 1079 863 L1037 847 L988 819
+ Q930 919 852 953 Q826 1004 813 1057
+ Q836 1097 842 1142 L857 1168 L853 1183 Z
+ M558 460 Q572 406 565 355 L578 326
+ Q618 317 631 308 Q642 341 660 340
+ Q650 351 630 342 L657 362
+ Q637 392 623 385 Q639 396 650 389
+ Q630 427 600 413 Q612 426 629 425
+ Q616 439 606 454 L589 458 Z
+ M843 535 Q856 528 877 512 Q878 522 888 526
+ Q884 511 894 499 Q901 520 894 529
+ Q918 513 921 479 Q937 488 952 502
+ L940 481 Q967 492 982 485 Q975 480 974 474
+ L997 473 Q985 468 984 455
+ Q1010 458 1045 455
+ Q1097 494 1126 539 Q1151 575 1163 621
+ Q1147 610 1132 611 L1088 604
+ Q1014 522 911 542 L859 535 L859 546 Z"/>
+ </clipPath></defs>
+ <image href="assets/study-portrait.jpg" width="1329" height="1183" clip-path="url(#person)"/>
+ <path d="M523 85 Q535 84 546 86 C590 92 617 129 639 166 C651 188 666 182 682 187 Q703 191 711 207" stroke="#603e36" stroke-width="1.7" opacity=".74" fill="none"/></svg>
+ <div id="words" role="group" aria-label="英语节点"></div>
+ <button id="returnLake" aria-label="返回湖畔"><i aria-hidden="true"></i><span>返回湖畔</span></button>
+ <div id="studyBar" class="crystal">
+  <button id="wordBook" aria-label="英语列表与复习" title="英语列表与复习" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg></button>
+  <button id="newWord" aria-label="新增英语" title="新增英语" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+ </div>
+ <div id="wordPages" class="crystal" hidden>
+  <button aria-label="上一页" id="wordPrev">‹</button><span aria-live="polite"></span><button aria-label="下一页" id="wordNext">›</button>
+ </div>
+ <p id="studyStatus" role="status" hidden></p>
+</section>
 <dialog id="panel" class="crystal" aria-labelledby="lightTitle">
  <div class="row heading"><h2 id="lightTitle">时间与光线</h2><time id="panelClock"></time><button class="close" aria-label="关闭设置"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
  <label class="row sync"><span id="cycle"></span>跟随真实日照<input type="checkbox" role="switch" id="live"></label>
@@ -60,13 +122,9 @@
  <div class="pane">
   <div class="libhead">
    <button id="back" hidden aria-label="返回"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
-   <h2 id="libTitle">我的空间</h2><button class="close" aria-label="关闭空间"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+   <h2 id="libTitle">我的收藏</h2><button class="close" aria-label="关闭空间"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
   </div>
   <section id="browse">
-   <div id="spaces" class="segments" role="group" aria-label="选择空间">
-    <button data-space="library" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-5Z"/></svg>我的收藏</button>
-    <button data-space="english" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>英语学习</button>
-   </div>
    <div class="row search"><input id="find" type="search" placeholder="搜索标题、标签或笔记" aria-label="搜索"><button id="add" class="solid">＋ 新建收藏</button></div>
    <div id="filters" role="group" aria-label="按类型筛选"></div>
    <div id="items" aria-live="polite"></div>

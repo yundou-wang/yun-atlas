@@ -5,8 +5,8 @@
  const labels={image:'图片',link:'链接',file:'文件',memo:'笔记',ai:'AI 作品',word:'单词',phrase:'短语',sentence:'句子'};
  const mainTypes=['image','link','file','memo','ai'],langTypes=['word','phrase','sentence'];
  const isEnglish=r=>langTypes.includes(r.kind);
- let db,session=0,connection,controller,busy=false;
- let records=[],urls=[],tags=[],file,preview,editing;
+ let database,session=0,connection,controller,busy=false;
+ let records=[],urls=[],tags=[],file,preview,editing,detailOrigin;
  let page='browse',english=false,filter='all',kind='image';
  function el(tag,text='',cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;return n}
  function btn(text,action,cls=''){
@@ -20,15 +20,33 @@
   if(msg)$('message').scrollIntoView({block:'nearest'});
  }
  function openDB(){
-  return new Promise((resolve,reject)=>{
+  return database??=new Promise((resolve,reject)=>{
    const req=indexedDB.open('yun-atlas-lakeside-v1',1);
    req.onupgradeneeded=()=>req.result.createObjectStore('items',{keyPath:'id',autoIncrement:true});
    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
-  });
+  }).catch(e=>{database=null;throw e});
  }
+ // Only read when an entry is highlighted. Never treat a dangling link as a relationship.
+ const portals=$('portals');
+ async function checkLinks(){
+  if(lib.open)return;
+  const active=session;
+  try{
+   const db=await openDB();
+   const rows=await new Promise((resolve,reject)=>{
+    const req=db.transaction('items','readonly').objectStore('items').getAll();
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+   });
+   if(active!==session)return;
+   const ids=new Set(rows.filter(r=>r.uid&&!isEnglish(r)).map(r=>r.uid));
+   portals.classList.toggle('linked',rows.some(r=>isEnglish(r)&&ids.has(r.related)));
+  }catch{portals.classList.remove('linked')}
+ }
+ portals.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')checkLinks()});
+ portals.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))checkLinks()});
  // Read and mutate in one transaction, including duplicate checks across tabs.
  async function transact(work){
-  db??=await openDB();
+  const db=await openDB();
   return new Promise((resolve,reject)=>{
    const tx=db.transaction('items','readwrite'),store=tx.objectStore('items'),read=store.getAll();
    let result;
@@ -74,7 +92,7 @@
   }finally{if(active===session)setBusy(false)}
  }
  function panel(name,title){
-  page=name;clear();English.stop();message('');$('error').textContent='';
+  page=name;detailOrigin=null;clear();English.stop();message('');$('error').textContent='';
   $('libTitle').textContent=title;
   for(const id of ['browse','edit','detail','manage','auth'])$(id).hidden=id!==name;
   $('actions').hidden=name!=='edit';$('back').hidden=name==='browse';$('manager').hidden=name!=='browse';
@@ -97,8 +115,9 @@
    if(alive()){item[field]=value;done(value)}
   });
  }
- function showDetail(item){
+ function showDetail(item,origin){
   panel('detail',isEnglish(item)?labels[item.kind]+'详情':'收藏详情');
+  detailOrigin=origin;
   detail.append(el('h3',item.caption));
   if(isEnglish(item)){
    const group=el('div','','tools');
@@ -114,18 +133,21 @@
   if(item.link&&Vault.linkOK(item.link)){
    const a=el('a','打开原链接 ↗');a.href=item.link;a.target='_blank';a.rel='noopener noreferrer';detail.append(a);
   }
-  const related=records.find(r=>r.uid===item.related&&!isEnglish(r));
-  if(related)detail.append(btn('关联收藏 · '+related.caption,()=>{switchSpace(false);showDetail(related)}));
+  const related=isEnglish(item)&&records.find(r=>r.uid===item.related&&!isEnglish(r));
+  if(related)detail.append(btn('关联收藏 · '+related.caption,()=>showDetail(related,item)));
   const controls=el('div','','tools');
-  if(isEnglish(item))controls.append(btn(item.mastered?'重新复习':'标记已掌握',()=>update(item,'mastered',()=>browse())));
-  controls.append(btn('编辑',()=>editor(item)),btn('删除',()=>{
+  if(isEnglish(item))controls.append(btn(item.mastered?'重新复习':'标记已掌握',()=>update(item,'mastered',finishDetail)));
+  controls.append(btn('编辑',()=>{
+   if(detailOrigin)switchSpace(false);
+   editor(item);
+  }),btn('删除',()=>{
    if(!confirm('确定删除这条记录？已导出的备份不受影响。'))return;
    run(async alive=>{
     await transact((store,rows)=>{
      store.delete(item.id);
      for(const r of rows)if(r.related===item.uid){r.related='';store.put(r)}
     });
-    const data=await transact();if(alive()){records=data;browse()}
+    const data=await transact();if(alive()){records=data;finishDetail()}
    });
   }));
   detail.append(controls);$('back').focus({preventScroll:true});
@@ -178,23 +200,47 @@
   }
  }
  function browse(){
-  panel('browse','我的空间');
-  for(const b of $('spaces').children)b.setAttribute('aria-pressed',String((b.dataset.space==='english')===english));
+  panel('browse',english?'英语学习':'我的收藏');
   $('find').placeholder=english?'搜索英文或中文':'搜索标题、标签或笔记';
   $('add').textContent=english?'＋ 新增英语':'＋ 新建收藏';
   kinds($('filters'),english?['all',...langTypes,'review']:['all',...mainTypes],filter,v=>{filter=v;render()});
   render();
  }
  function switchSpace(to){english=to;filter='all';$('find').value='';browse()}
- for(const b of $('spaces').children)b.onclick=()=>switchSpace(b.dataset.space==='english');
- $('point').onclick=()=>{
-  session++;controller=new AbortController();switchSpace(false);lib.showModal();
-  run(async alive=>{const data=await transact();if(alive()){records=data;render()}});
- };
+ let directEntry=false;
+ function finishDetail(){
+  if(directEntry)lib.close();
+  else browse();
+ }
+ function openSpace(toEnglish,target){
+  directEntry=!!target;
+  session++;controller=new AbortController();switchSpace(toEnglish);lib.showModal();
+  portals.classList.remove('linked');
+  const active=session;
+  run(async alive=>{
+   const data=await transact();if(!alive())return;
+   records=data;
+   if(target==='new')editor();
+   else if(target){
+    const entry=records.find(r=>r.uid===target&&isEnglish(r));
+    if(entry)showDetail(entry);
+    else{render();error('此条目已被删除。')}
+   }else render();
+  }).then(()=>{
+   if(active===session&&lib.open&&page==='edit'&&innerWidth>730)f.caption.focus({preventScroll:true});
+  });
+ }
+ $('point').onclick=()=>openSpace(false);
+ const refreshStudy=initStudy(async()=>{
+  const data=await transact();
+  return data.filter(isEnglish).map(({uid,caption})=>({uid,caption}));
+ },target=>openSpace(true,target));
  $('find').oninput=render;
  lib.onclose=()=>{
-  session++;controller?.abort();connection=null;setBusy(false);English.stop();clear();resetForm();
+  session++;controller?.abort();connection=null;detailOrigin=null;setBusy(false);English.stop();clear();resetForm();
   $('secret').value='';$('repository').value='yun-database';$('connected').textContent='';$('find').value='';records=[];f.related.replaceChildren();
+  directEntry=false;refreshStudy();
+  if(portals.matches(':hover')||portals.querySelector(':focus-visible'))checkLinks();
  };
  function resetForm(){
   form.reset();editing=null;file=null;if(preview)URL.revokeObjectURL(preview);preview=null;
@@ -202,7 +248,9 @@
  }
  $('add').onclick=()=>editor();
  $('back').onclick=$('cancel').onclick=()=>{
+  if(detailOrigin){showDetail(detailOrigin);return}
   if(page==='auth'){manage();return}
+  if(directEntry){lib.close();return}
   resetForm();browse();$('add').focus({preventScroll:true});
  };
  function editor(item){
@@ -328,7 +376,9 @@
     }else store.add(item);
    });
    const data=await transact();if(!alive())return;
-   records=data;resetForm();switchSpace(english);$('add').focus({preventScroll:true});
+   records=data;resetForm();
+   if(directEntry){lib.close();return}
+   switchSpace(english);$('add').focus({preventScroll:true});
   });
  };
  function manage(){

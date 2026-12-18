@@ -23,15 +23,28 @@ main button,header{text-shadow:0 1px 9px #081a2e88}
 #settings svg{width:17px;margin-left:-6px}
 #place{padding-right:14px;border-right:1px solid #fff7;line-height:1.1}
 #full{width:44px;margin-right:-10px}
-#point{position:absolute;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;opacity:1}
-#point:before,#point:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
-#point:before{width:86px;height:86px;background:radial-gradient(#ffffffa8,rgba(255,255,255,.23) 24%,transparent 67%);animation:breathe 4s ease-in-out infinite}
-#point:after{width:clamp(13px,1.09vw,19px);aspect-ratio:1;background:#fff;box-shadow:0 0 3px #152a4259,0 0 13px #fff9;transition:transform .3s}
+#portals{position:absolute;width:clamp(108px,12.5vw,250px);pointer-events:none}
+#point{left:0;top:100%}
+#englishPoint{left:100%;top:0}
+.portal{pointer-events:auto;touch-action:manipulation;position:absolute;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;opacity:1}
+.portal:hover{opacity:1}
+.portal:before,.portal:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.portal:before{width:86px;height:86px;background:radial-gradient(#ffffffa8,rgba(255,255,255,.23) 24%,transparent 67%);animation:breathe 4s ease-in-out infinite}
+.portal:after{width:clamp(13px,1.09vw,19px);aspect-ratio:1;background:#fff;box-shadow:0 0 3px #152a4259,0 0 13px #fff9;transition:transform .3s}
 @keyframes breathe{0%,100%{opacity:.68;transform:scale(.85)}50%{opacity:1;transform:scale(1.25)}}
-.still #point:before{animation:none}
-#point span{position:absolute;top:54px;text-shadow:0 1px 6px #0009;white-space:nowrap;font-size:13px;letter-spacing:.12em;opacity:0;transition:opacity .25s}
-#point:focus-visible span{opacity:1}
-@media(hover:hover){#point:hover span{opacity:1}#point:hover:after{transform:scale(1.27)}}
+.still .portal:before{animation:none}
+.portal span{position:absolute;top:50px;text-shadow:0 1px 4px #102139,0 0 10px #102139a8;white-space:nowrap;font-size:13px;letter-spacing:.12em;opacity:0;transition:opacity .25s}
+#englishPoint:before{animation-delay:-1.55s}
+.thread{position:absolute;inset:0;width:100%;height:100%;opacity:0;stroke-width:1;stroke:white;transition:opacity .32s ease}
+.portal:focus-visible span{opacity:1}
+#portals.linked:has(.portal:focus-visible) .thread{opacity:.62}
+@media(hover:hover){#portals.linked:has(.portal:hover) .thread{opacity:.62}}
+@media(hover:none),(pointer:coarse),(max-width:600px){
+ .portal span{opacity:1;font-size:12px;top:49px;letter-spacing:.09em}
+ #portals{width:clamp(98px,28vw,165px)}
+}
+@media(prefers-reduced-motion:reduce){.portal:before{animation:none}}
+@media(hover:hover){.portal:hover span{opacity:1}.portal:hover:after{transform:scale(1.27)}}
 dialog{color:white;border:1px solid #ffffff38;background:rgba(16,27,39,.83);backdrop-filter:blur(28px) saturate(125%);-webkit-backdrop-filter:blur(28px);border-radius:22px;padding:20px 26px 26px;max-height:88dvh;width:min(450px,92vw);box-shadow:0 18px 76px #00102040}
 dialog::backdrop{background:#04102328}
 h2{font-size:20px;letter-spacing:.045em;font-weight:500}
@@ -44,7 +57,7 @@ select{background:#2a3543;padding:6px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .close{flex-shrink:0}
 
-#point:before{filter:opacity(var(--glow,1))}
+.portal:before{filter:opacity(var(--glow,1))}
 
 :root{--spot:#ffd399;--ink:rgb(10 30 55 / .26);--edge:clamp(18px,3.2vw,62px);--top:calc(env(safe-area-inset-top) + clamp(15px,3.1vh,44px))}
 header,footer{justify-content:flex-end;right:var(--edge);left:auto}

@@ -78,7 +78,7 @@ function drawScene(w,marker){
  const tint=accentAt(shades,w).map(Math.round);
  style.setProperty('--spot','rgb('+tint.join(',')+')');
  style.setProperty('--ink','rgba('+accentAt(inks,w).join(',')+')');
- $('point').style.setProperty('--glow',w.reduce((sum,v,i)=>sum+v*[.85,1,.88,.68,.48][i],0));
+ $('portals').style.setProperty('--glow',w.reduce((sum,v,i)=>sum+v*[.85,1,.88,.68,.48][i],0));
  positionThumb();
 }
 function positionThumb(){
@@ -198,8 +198,11 @@ function layout(){
  const w=innerWidth,h=innerHeight,pw=Math.max(w,h*1.6),ph=pw/1.6;
  const x=Math.min(0,Math.max(w-pw,.8*w-.825*pw)),y=(h-ph)*.47;
  Object.assign($('scene').style,{width:pw+'px',height:ph+'px',left:x+'px',top:y+'px'});
- $('point').style.left=Math.max(.235*w,x+.34722*pw)+'px';
- $('point').style.top=(y+.38556*ph)+'px';
+ // The collection stays anchored to the lake. Keep both targets clear of the clock on wide screens.
+ const left=Math.max(.235*w,x+.34722*pw);
+ const top=Math.max(Math.min(90,h*.45),y+.38556*ph);
+ const rise=Math.min(top-40,Math.max(32,Math.min(.082*h,112)));
+ Object.assign($('portals').style,{left:left+'px',top:(top-rise)+'px',height:rise+'px'});
 }
 window.addEventListener('resize',layout);layout();
 
