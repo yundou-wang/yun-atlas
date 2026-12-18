@@ -31,9 +31,40 @@ function initStudyLight(){
  ];
  const rim=[[187,215,255],[255,255,255],[255,196,149],[146,172,204],[105,134,182]];
  const lamp=[[255,207,170],[255,255,255],[255,191,147],[255,191,138],[255,185,123]];
+ // Dawn, day, sunset, blue hour and night use the same interpolation as the lake.
+ // RGB, base opacity, upper/lower frost, lens opacity, local shade strength.
+ const glass=[
+  [232,243,250,.12,.49,.25,.42,.12],
+  [195,232,251,.10,.49,.25,.42,.15],
+  [255,230,191,.14,.49,.25,.42,.18],
+  [65,98,139,.20,.06,.00,.083,.24],
+  [9,25,49,.26,.04,.00,.083,.28]
+ ];
+ const glints=[[242,255,255],[255,255,255],[255,227,178],[232,247,255],[224,235,255]];
+ const dayInk=[[10,39,65],[10,39,65],[52,44,38],[10,39,65],[10,39,65]];
+ const rgb=values=>values.map(Math.round).join(' ');
+ const rail=$('modes');
+ function lightGlass(w){
+  const [r,g,b,density,top,bottom,lens,shade]=accentAt(glass,w);
+  const style=rail.style;
+  style.setProperty('--tint',rgb([r,g,b]));
+  style.setProperty('--shine',rgb(accentAt(glints,w)));
+  style.setProperty('--density',density);
+  style.setProperty('--frost-top',top);
+  style.setProperty('--frost-bottom',bottom);
+  style.setProperty('--lens-fill',lens);
+  $('focusShade').style.setProperty('--shade',shade);
+  // Change polarity once instead of interpolating through illegible grey text.
+  const daylight=w[0]+w[1]+w[2];
+  // The night-to-dawn blend starts darker than the sunset-to-blue blend.
+  rail.classList.toggle('light-glass',daylight>=.57+.25*w[4]);
+  const depth=clamp((daylight-.55)/.45);
+  style.setProperty('--day-ink',rgb(accentAt(dayInk,w).map(value=>value*depth)));
+ }
  const props=['exposure','saturation','rimLight','lampLight','glow','zenith','sky','shore','water'];
  renderStudyLight=w=>{
   paintViews(w);
+  lightGlass(w);
   accentAt(light,w).forEach((v,i)=>room.style.setProperty('--'+props[i],v));
   for(const [key,palette] of [['rim',rim],['lamp',lamp]]){
    room.style.setProperty('--'+key,'rgb('+accentAt(palette,w).map(Math.round).join(',')+')');

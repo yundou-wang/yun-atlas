@@ -174,10 +174,12 @@ function initRelations(show){
   $('relationTools').hidden=!!story;$('storyCard').hidden=!story;
   labels.replaceChildren();svg.replaceChildren();
   const used=new Set([current.uid]);
+  let focus;
   if(story){
    glass.reset();
    labels.classList.remove('examples');
    const hub=[50,story.words.length===2?65:47];
+   focus=hub;
    node(hub,{caption:story.name},'hub',()=>{collapsed=!collapsed;syncCard()});
    const positions=slots(story.words.length);
    story.words.forEach((w,i)=>{
@@ -207,6 +209,7 @@ function initRelations(show){
    const visible=list.slice(page*limit,(page+1)*limit);
    const split=!small&&mode===5&&!group?topicLayout(visible):null;
    const center=split?[50,38]:examples?[15,50]:[50,53];
+   focus=center;
    labels.classList.toggle('examples',!!examples);
    let meaning=current.translation;
    if(mode===3&&key(current)==='strong'&&list.length&&list.every(c=>/^strong (coffee|tea)$/i.test(c.caption)))meaning='浓的';
@@ -224,6 +227,9 @@ function initRelations(show){
     });
    });
   }
+  const shade=$('focusShade');
+  shade.style.left=focus[0]+'%';
+  shade.style.top=focus[1]+'%';
   for(const b of $('words').children)b.classList.toggle('used',used.has(b.dataset.uid));
  }
  function syncCard(){

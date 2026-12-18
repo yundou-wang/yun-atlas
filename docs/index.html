@@ -16,11 +16,11 @@
 <script defer src="english.js?v=space05"></script>
 <script defer src="demo.js?v=words01"></script>
 <script defer src="relation-glass.js?v=lake07"></script>
-<script defer src="relations.js?v=lake07"></script>
-<script defer src="study.js?v=five02"></script>
+<script defer src="relations.js?v=day05"></script>
+<script defer src="study.js?v=day05"></script>
 <script defer src="words.js?v=words01"></script>
 <script defer src="collection.js?v=words01"></script>
-<link rel="stylesheet" href="relations.css?v=lake07">
+<link rel="stylesheet" href="relations.css?v=day05">
 </head>
 <body>
 <main>
@@ -98,10 +98,12 @@
   <rect width="1329" height="1183" fill="url(#studyLamp)"/>
  </g>
  </svg>
- <div id="focusShade"></div>
  <div id="words" role="group" aria-label="英语节点"></div>
  <section id="graph" aria-label="单词关系" hidden>
-  <div id="mapArea"><svg id="threads" aria-hidden="true"></svg><div id="labels"></div></div>
+  <div id="mapArea">
+   <div id="focusShade" aria-hidden="true"></div>
+   <svg id="threads" aria-hidden="true"></svg><div id="labels"></div>
+  </div>
   <div id="relationTools">
    <div id="relatedPages" class="crystal" hidden><button aria-label="上一组">‹</button><span></span><button aria-label="下一组">›</button></div>
    <div id="modes" role="group" aria-label="选择关系">
