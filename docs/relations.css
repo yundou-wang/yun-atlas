@@ -32,11 +32,54 @@
 .example :is(b,small){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 #graph mark{padding:0;background:none;color:#ffe2ac;font-weight:720}
 #relationTools{position:absolute;bottom:0;width:100%;display:grid;justify-items:center;gap:clamp(4px,1.5vh,16px)}
-#modes{position:relative;display:grid;width:100%;grid-template-columns:repeat(6,1fr);border-radius:48px;padding:clamp(5px,.52vw,10px);font-size:clamp(14px,1.28vw,22px)}
-#modes button{position:relative;gap:.55em;min-height:clamp(42px,3.75vw,65px);font-weight:600;letter-spacing:0;white-space:nowrap;border-radius:99px}
-#modes button:hover{opacity:1;background:#ffffff17}
-#modes button span{font-size:.85em;font-weight:500;opacity:.8;font-variant-numeric:tabular-nums}
-#modes button[aria-pressed=true],#confirmStory{background:linear-gradient(155deg,#fff,#cee3f8);box-shadow:inset 0 0 3px white,0 2px 9px #0519302e;color:#17324c;text-shadow:none}
+/* The frosted rail and the clear lens are siblings so the glass samples the lake. */
+#graph #modes{
+ position:relative;display:grid;width:100%;grid-template-columns:repeat(6,minmax(0,1fr));
+ padding:clamp(4px,.35vw,7px);border-radius:99px;pointer-events:auto;
+ font-size:clamp(14px,1.34vw,24px);touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#modes:before,.modeLens,.modeLens:before,.modeLens:after{
+ position:absolute;content:"";pointer-events:none;border-radius:inherit;inset:0
+}
+#modes:before{
+ -webkit-mask:radial-gradient(ellipse 9% 56% at var(--lens-x) center,#0003 50%,#000 98%);
+ mask:radial-gradient(ellipse 9% 56% at var(--lens-x) center,#0003 50%,#000 98%);
+ background:linear-gradient(170deg,#e5f4ff0d,transparent 50%,#06162b19),#10263b4a;
+ -webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);
+ box-shadow:inset 0 1px 1px #f2faff4f,inset 0 -1px 1px #cbe3fc26,inset 0 0 6px #d9efff0e,0 4px 15px #03163210
+}
+#modes .modeLens{
+ top:50%;bottom:auto;right:auto;height:85%;width:15%;border-radius:99px;
+ background:linear-gradient(175deg,#effaff21,transparent 47%,#c3e4ff11),#e0f3ff0c;
+ box-shadow:0 2px 5px #041a3242,inset 0 0 0 1px #e6f5ff60,inset 0 0 3px 1px #d4efff54,inset 0 0 5px 3px #0b274451;
+ -webkit-backdrop-filter:saturate(112%) contrast(1.09);backdrop-filter:saturate(112%) contrast(1.09)
+}
+.modeLens:before{
+ background:radial-gradient(ellipse 33% 19% at var(--glint) 0%,#fff 1%,#e2f4ffa6 23%,transparent),
+ radial-gradient(ellipse 29% 18% at calc(100% - var(--glint)) 100%,#fff 1%,#deefffbd 24%,transparent)
+}
+.modeLens:after{
+ padding:1.3px;
+ background:linear-gradient(145deg,#ecfaff30 1%,white 16%,#cce5ff44 36%,transparent 49%,#a4ceff4a 70%,white 87%,#effbff22);
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ -webkit-mask-composite:xor;mask-composite:exclude
+}
+#modes button{
+ position:relative;gap:.35em;min-height:clamp(43px,3.75vw,68px);font-weight:600;letter-spacing:0;
+ white-space:nowrap;border-radius:99px;scale:var(--zoom,1);text-shadow:0 1px 4px #04172ca3,0 0 2px #04172c54;
+ color:#f5faff;min-width:0;opacity:1;touch-action:none
+}
+#modes button[aria-pressed=true],#modes button:hover{color:white}
+#modes button:active{cursor:grabbing}
+#modes button span{font-size:.79em;font-weight:500;opacity:.86;font-variant-numeric:tabular-nums}
+@media(max-width:620px){
+ #modes button:has(span:not([hidden])){flex-direction:column;gap:0;line-height:1.12}
+ #modes button span{font-size:10px}
+}
+@media(max-width:360px){#graph #modes button{font-size:12px}}
+@media(forced-colors:active){#modes button[aria-pressed=true]{border:2px solid Highlight}}
+#confirmStory{background:linear-gradient(155deg,#fff,#cee3f8);box-shadow:inset 0 0 3px white,0 2px 9px #0519302e;color:#17324c;text-shadow:none}
 #memory{font-size:clamp(14px,1.06vw,19px);font-weight:550;text-shadow:0 1px 6px #031a35;gap:7px;border-radius:30px;padding:0 16px}
 #memory svg{width:19px}
 #memory:hover{background:#ffffff1c;opacity:1}
@@ -75,8 +118,7 @@
  .relation.hub{padding:8px 10px;gap:5px;max-width:39cqw}
  .relation.root .caption{font-size:clamp(21px,6vw,32px)}
  #mapArea{bottom:31%}
- #modes{grid-template-columns:repeat(3,1fr);border-radius:27px;gap:2px}
- #modes button{min-height:40px;font-size:14px;gap:7px}
+ #modes button{min-height:44px;font-size:clamp(12px,3.4vw,15px)}
  .example .caption{font-size:14px}
  .example small{font-size:12px}
  #storyEn{font-size:15px}
@@ -96,7 +138,7 @@
  .relation.above .caption{bottom:calc(100% - 8px)}
  .relation.below .caption{top:calc(100% - 8px)}
  .relation.root .caption{font-size:19px;top:100%}
- #modes{grid-template-columns:repeat(6,1fr);padding:3px}
+ #graph #modes{padding:3px}
  #modes button{font-size:11px}
  #storyCard{top:60%;max-height:40%}
  #storyCard .storyHead button{min-height:30px}

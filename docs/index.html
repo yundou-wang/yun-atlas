@@ -15,11 +15,12 @@
 <script defer src="vault.js?v=space05"></script>
 <script defer src="english.js?v=space05"></script>
 <script defer src="demo.js?v=words01"></script>
-<script defer src="relations.js?v=five02"></script>
+<script defer src="relation-glass.js?v=lake07"></script>
+<script defer src="relations.js?v=lake07"></script>
 <script defer src="study.js?v=five02"></script>
 <script defer src="words.js?v=words01"></script>
 <script defer src="collection.js?v=words01"></script>
-<link rel="stylesheet" href="relations.css?v=five02">
+<link rel="stylesheet" href="relations.css?v=lake07">
 </head>
 <body>
 <main>
@@ -103,7 +104,17 @@
   <div id="mapArea"><svg id="threads" aria-hidden="true"></svg><div id="labels"></div></div>
   <div id="relationTools">
    <div id="relatedPages" class="crystal" hidden><button aria-label="上一组">‹</button><span></span><button aria-label="下一组">›</button></div>
-   <div id="modes" class="crystal" role="group" aria-label="选择关系"></div>
+   <div id="modes" role="group" aria-label="选择关系">
+    <svg aria-hidden="true" style="position:absolute;width:0;height:0">
+     <defs>
+      <filter id="lakeLens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+       <feImage id="lensMap" width="100%" height="100%" preserveAspectRatio="none" result="offsets"/>
+       <feDisplacementMap in="SourceGraphic" in2="offsets" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+     </defs>
+    </svg>
+    <div class="modeLens" aria-hidden="true"></div>
+   </div>
    <button id="memory"><svg viewBox="0 0 24 24"><path d="M10 4Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 4ZM18 1V7M15 4H21M19 16V20M17 18H21"/></svg>AI 串词记忆</button>
   </div>
   <section id="storyCard" class="crystal" hidden>

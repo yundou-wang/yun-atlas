@@ -60,6 +60,7 @@ function initRelations(show){
  }
  let rows=[],current=null,mode=0,page=0,topic=null,story=null,started=false,collapsed=false;
  function close(){
+  glass.reset();
   current=story=topic=null;panel.hidden=true;room.classList.remove('reading');
   for(const b of $('words').children)b.classList.remove('used');
   svg.replaceChildren();labels.replaceChildren();
@@ -128,10 +129,15 @@ function initRelations(show){
   root.querySelector('.caption').animate([{opacity:0},{opacity:1}],{delay:190,duration:260,fill:'backwards'});
   for(const p of svg.children)p.style.animationDelay=260+parseInt(p.style.animationDelay)+'ms';
  }
+ function chooseMode(i){
+  if(!current||story)return;
+  mode=i;page=0;topic=null;render();
+ }
  const controls=types.map((name,i)=>{
   const b=el('button',name);b.append(el('span',''));tabs.append(b);
-  b.onclick=()=>{mode=i;page=0;topic=null;render()};return b;
+  b.onclick=()=>chooseMode(i);return b;
  });
+ const glass=initRelationGlass(tabs,controls,chooseMode);
  const pair=[[18,25],[82,25]];
  function slots(n){
   if(n===1)return [[73,23]];
@@ -169,6 +175,7 @@ function initRelations(show){
   labels.replaceChildren();svg.replaceChildren();
   const used=new Set([current.uid]);
   if(story){
+   glass.reset();
    labels.classList.remove('examples');
    const hub=[50,story.words.length===2?65:47];
    node(hub,{caption:story.name},'hub',()=>{collapsed=!collapsed;syncCard()});
@@ -181,7 +188,14 @@ function initRelations(show){
    highlight($('storyEn'),story.en,story.words);$('storyZh').textContent=story.zh;syncCard();
   }else{
    const sets=groups(current);
-   controls.forEach((b,i)=>{b.lastChild.textContent=sets[i].length;b.setAttribute('aria-pressed',mode===i)});
+   controls.forEach((b,i)=>{
+    const count=sets[i].length;
+    b.lastChild.textContent=count;
+    b.lastChild.hidden=!count;
+    b.setAttribute('aria-label',types[i]+'，'+count+' 项');
+    b.setAttribute('aria-pressed',mode===i);
+   });
+   glass.select(mode);
 
    const group=mode===5&&topic?sets[5].find(g=>g.caption===topic):null;
    if(!group)topic=null;
