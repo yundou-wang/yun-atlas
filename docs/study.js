@@ -11,12 +11,14 @@ function initStudyLight(){
   views.append(img);
   return img;
  });
+ // A partial WebP can report its width before a single frame can be painted.
+ const ready=img=>img.complete&&img.naturalWidth>0;
  function paintViews(w){
-  const available=w.map((v,i)=>layers[i].naturalWidth?v:0);
+  const available=w.map((v,i)=>ready(layers[i])?v:0);
   // Keep the last loaded scene visible while a preset is still downloading.
   if(available.some(Boolean))blendPhotos(layers,available);
   else if(layers.every(img=>!img.style.opacity)){
-   const first=layers.find(img=>img.naturalWidth);
+   const first=layers.find(ready);
    if(first)first.style.opacity=1;
   }
  }
