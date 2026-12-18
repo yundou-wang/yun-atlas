@@ -1,13 +1,25 @@
 /* The portrait remains a separate, uniformly scaled layer on every screen. */
 #study{
- position:fixed;inset:0;isolation:isolate;overflow:hidden;background:#aacded;
+ position:fixed;inset:0;isolation:isolate;overflow:hidden;background:#34495e;
  opacity:0;visibility:hidden;pointer-events:none;outline:none;
  transition:opacity .45s,visibility 0s .45s;
 }
 .in-study #study{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
 #study .studyLake,#study .actor{position:absolute;pointer-events:none;user-select:none}
-#study .studyLake{width:100%;height:100%;object-fit:cover;object-position:38% 64%;inset:0}
-#study .actor{height:min(62.5%,54vw);width:auto;right:-.68%;bottom:0;stroke:none}
+#study .studyLake{width:100%;height:100%;object-fit:cover;object-position:38% 64%;inset:0;opacity:0}
+#studyViews:after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(rgb(6 14 30 / var(--zenith)),rgb(6 14 30 / var(--sky)) 25%,
+  rgb(6 14 30 / var(--shore)) 47%,rgb(6 14 30 / var(--water)) 76%,transparent 91%)
+}
+#study .actor{height:min(62.5%,54vw);width:auto;right:-.68%;bottom:0;stroke:none;isolation:isolate}
+#study .actor image{filter:brightness(var(--exposure)) saturate(var(--saturation))}
+#studyRim stop{stop-color:var(--rim)}
+#studyLamp stop{stop-color:var(--lamp)}
+#study header{right:calc(var(--edge) + 111px)}
+#study #settings,#study #studyBar{--spot:#d9ebff;--ink:#142b4785}
+body.expanded #studyBar{visibility:hidden}
+.in-study #panel{--ink:rgba(19,38,58,.48)}
 #studyBar,#wordPages{
  --spot:#bfe0ff;--ink:rgba(23,53,84,.38);position:absolute;display:flex;align-items:center;
  border-radius:30px;padding:0 5px;gap:1px
@@ -22,7 +34,7 @@
 #wordPages :disabled{opacity:.4;cursor:default}
 #returnLake{position:absolute;top:var(--top);left:var(--edge);width:46px;height:46px;border-radius:50%;color:white;touch-action:manipulation}
 #returnLake i{position:relative;width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 0 8px #254a8588,0 0 16px white}
-#returnLake i:before,#returnLake i:after{content:"";position:absolute;inset:-6px;border:1.3px solid white;border-radius:50%;box-shadow:0 1px 5px #214f8670;transition:scale .25s}
+#returnLake i:before,#returnLake i:after{content:"";position:absolute;inset:-6px;border:1.3px solid white;border-radius:50%;box-shadow:0 1px 6px #162f5494,inset 0 0 4px #162f546e;transition:scale .25s}
 #returnLake i:after{inset:-11px;border-color:#ffffffbd}
 #returnLake span{position:absolute;left:54px;font-size:13px;white-space:nowrap;opacity:0;text-shadow:0 1px 3px #102642,0 0 7px #193661;transition:opacity .2s}
 #returnLake:is(:hover,:focus-visible){opacity:1}
@@ -36,9 +48,9 @@
 .studyDot:before,.studyDot:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
 .studyDot:after{
  width:clamp(11px,1vw,17px);aspect-ratio:1;background:white;transition:transform .25s;
- box-shadow:0 0 0 1px #5680a43b,0 1px 5px #254e7599,0 0 16px 3px #fff9
+ box-shadow:0 0 0 1px #4067926b,0 1px 6px #244366b0,0 0 14px 3px rgb(255 255 255 / calc(var(--glow) * .76))
 }
-.studyDot:before{width:70px;height:70px;background:radial-gradient(#fffc,#fff4 29%,transparent 68%);animation:breathe 4.7s ease-in-out var(--delay,0s) infinite}
+.studyDot:before{width:70px;height:70px;filter:opacity(var(--glow));background:radial-gradient(#fffc,#fff4 29%,transparent 68%);animation:breathe 4.7s ease-in-out var(--delay,0s) infinite}
 .still .studyDot:before{animation:none}
 .studyDot span,#studyStatus{
  position:absolute;border-radius:15px;color:white;font-size:14px;font-weight:500;
@@ -52,7 +64,7 @@
 .studyDot:is(:hover,:focus-visible) span{opacity:1}
 .studyDot:is(:hover,:focus-visible):after{transform:scale(1.2)}
 #studyStatus{left:50%;bottom:14%;transform:translateX(-50%)}
-body.in-study:has(#library[open]) #study :is(#words,#returnLake,#studyBar,#wordPages){visibility:hidden}
+body.in-study:has(#library[open]) #study :is(#words,#returnLake,#studyBar,#wordPages,header){visibility:hidden}
 .in-study #library{--tone:rgba(31,47,69,.63)}
 .in-study #library .illustration{display:none}
 .in-study #library .pane{border-radius:inherit}
@@ -73,6 +85,23 @@ body.in-study:has(#library[open]) #study :is(#words,#returnLake,#studyBar,#wordP
 }
 @media(hover:none),(pointer:coarse){
  #returnLake span,.studyDot.first span{opacity:1}
+ #study button{-webkit-tap-highlight-color:transparent}
+}
+@media(max-width:760px){
+ body.expanded #study :is(#words,#returnLake,#wordPages){visibility:hidden}
+}
+@media(max-width:490px){
+ #study #settings{padding:0 12px;gap:8px;max-width:calc(100vw - 2 * var(--edge) - 164px)}
+ #study #place{padding-right:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #returnLake span{top:48px;left:0;font-size:11px}
+}
+@media(max-width:390px){
+ #study #settings{gap:6px;padding-inline:10px;font-size:12px;letter-spacing:0}
+ #study #place{padding-right:6px}
+ #study #settings svg{display:none}
+}
+@media(max-width:349px){
+ #study #place{display:none}
 }
 @media(max-height:460px) and (orientation:landscape){
  #words{top:80px;bottom:76px}

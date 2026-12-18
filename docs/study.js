@@ -1,7 +1,52 @@
 'use strict';
+// Share the lake's solar weights, including the overnight transition back to dawn.
+function initStudyLight(){
+ const room=$('study'),views=$('studyViews');
+ const layers=phases.map((name,i)=>{
+  const img=new Image();
+  img.alt='';img.className='studyLake';
+  img.fetchPriority=location.hash==='#study'&&weights[i]>0?'high':'low';
+  img.onload=()=>paintViews(weights);
+  img.src='assets/study-'+name+'.webp';
+  views.append(img);
+  return img;
+ });
+ function paintViews(w){
+  const available=w.map((v,i)=>layers[i].naturalWidth?v:0);
+  // Keep the last loaded scene visible while a preset is still downloading.
+  if(available.some(Boolean))blendPhotos(layers,available);
+  else if(layers.every(img=>!img.style.opacity)){
+   const first=layers.find(img=>img.naturalWidth);
+   if(first)first.style.opacity=1;
+  }
+ }
+ // In phase order: portrait exposure, saturation, rim, reading lamp, dot glow,
+ // then the four opacity stops for the sky and lake shading.
+ const light=[
+  [.94,.81,.10,.035,.85,.13,.065,.115,.165],
+  [.99,.93,0,0,1,.09,0,.05,.112],
+  [.90,.85,.13,.055,.88,.10,0,.04,.16],
+  [.78,.71,.12,.105,.71,.14,.018,.04,.16],
+  [.51,.62,.12,.16,.52,.03,0,0,.05]
+ ];
+ const rim=[[187,215,255],[255,255,255],[255,196,149],[146,172,204],[105,134,182]];
+ const lamp=[[255,207,170],[255,255,255],[255,191,147],[255,191,138],[255,185,123]];
+ const props=['exposure','saturation','rimLight','lampLight','glow','zenith','sky','shore','water'];
+ renderStudyLight=w=>{
+  paintViews(w);
+  accentAt(light,w).forEach((v,i)=>room.style.setProperty('--'+props[i],v));
+  for(const [key,palette] of [['rim',rim],['lamp',lamp]]){
+   room.style.setProperty('--'+key,'rgb('+accentAt(palette,w).map(Math.round).join(',')+')');
+  }
+ };
+ renderStudyLight(weights);
+}
+
 // The room uses the existing English records. No example records are created.
 function initStudy(read,show){
  const room=$('study'),home=document.querySelector('main'),field=$('words');
+ const clockHeader=document.querySelector('header');
+ initStudyLight();
  const back=$('returnLake'),pages=$('wordPages'),status=$('studyStatus');
  let words=[],page=0,generation=0,opened=false;
  function layout(){
@@ -74,6 +119,9 @@ function initStudy(read,show){
   if($('panel').open)$('panel').close();
   opened=enter;
   document.body.classList.toggle('in-study',enter);
+  // Move the same clock and controls out of the inactive, inert scene.
+  if(enter)room.insertBefore(clockHeader,$('studyBar'));
+  else home.insertBefore(clockHeader,$('portals'));
   home.inert=enter;room.inert=!enter;
   document.title=enter?'YUN · 湖畔学习室':'YUN · 湖畔';
   if(enter){
@@ -94,7 +142,7 @@ function initStudy(read,show){
  $('wordPrev').onclick=()=>{page--;layout()};
  $('wordNext').onclick=()=>{page++;layout()};
  document.addEventListener('keydown',e=>{
-  if(opened&&e.key==='Escape'&&!e.repeat&&!$('library').open){e.preventDefault();leave()}
+  if(opened&&e.key==='Escape'&&!e.repeat&&!$('library').open&&!$('panel').open){e.preventDefault();leave()}
  });
  window.addEventListener('hashchange',route);
  window.addEventListener('popstate',route);

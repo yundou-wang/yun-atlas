@@ -9,12 +9,12 @@
 <link rel="preload" as="image" href="assets/collection-shirt.jpg">
 <link rel="stylesheet" href="lake.css?v=study09">
 <link rel="stylesheet" href="collection.css?v=study09">
-<link rel="stylesheet" href="study.css?v=study09">
+<link rel="stylesheet" href="study.css?v=light01">
 <script defer src="suncalc.js"></script>
-<script defer src="lake.js?v=study09"></script>
+<script defer src="lake.js?v=light01"></script>
 <script defer src="vault.js?v=space05"></script>
 <script defer src="english.js?v=space05"></script>
-<script defer src="study.js?v=study10"></script>
+<script defer src="study.js?v=light01"></script>
 <script defer src="collection.js?v=study09"></script>
 </head>
 <body>
@@ -39,7 +39,7 @@
  </footer>
 </main>
 <section id="study" aria-label="湖畔英语学习室" inert tabindex="-1">
- <img class="studyLake" src="assets/study-lake.png" alt="" fetchpriority="low">
+ <div id="studyViews" aria-hidden="true"></div>
  <svg class="actor" viewBox="0 0 1329 1183" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <defs><clipPath id="person">
  <path clip-rule="evenodd" d="
@@ -78,9 +78,21 @@
  Q1097 494 1126 539 Q1151 575 1163 621
  Q1147 610 1132 611 L1088 604
  Q1014 522 911 542 L859 535 L859 546 Z"/>
- </clipPath></defs>
+ </clipPath>
+ <linearGradient id="studyRim" x1=".28" y1="0" x2=".52" y2=".73">
+  <stop stop-opacity="var(--rimLight)"/><stop offset="1" stop-opacity="0"/>
+ </linearGradient>
+ <radialGradient id="studyLamp" cx=".13" cy=".82" r=".72">
+  <stop stop-opacity="var(--lampLight)"/><stop offset="1" stop-opacity="0"/>
+ </radialGradient>
+ </defs>
  <image href="assets/study-portrait.jpg" width="1329" height="1183" clip-path="url(#person)"/>
- <path d="M523 85 Q535 84 546 86 C590 92 617 129 639 166 C651 188 666 182 682 187 Q703 191 711 207" stroke="#603e36" stroke-width="1.7" opacity=".74" fill="none"/></svg>
+ <path d="M523 85 Q535 84 546 86 C590 92 617 129 639 166 C651 188 666 182 682 187 Q703 191 711 207" stroke="#603e36" stroke-width="1.7" opacity=".74" fill="none"/>
+ <g clip-path="url(#person)" style="mix-blend-mode:screen">
+  <rect width="1329" height="1183" fill="url(#studyRim)"/>
+  <rect width="1329" height="1183" fill="url(#studyLamp)"/>
+ </g>
+ </svg>
  <div id="words" role="group" aria-label="英语节点"></div>
  <button id="returnLake" aria-label="返回湖畔"><i aria-hidden="true"></i><span>返回湖畔</span></button>
  <div id="studyBar" class="crystal">

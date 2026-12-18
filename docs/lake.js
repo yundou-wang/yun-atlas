@@ -66,13 +66,18 @@ titles.forEach((title,i)=>{
  document.querySelector('.presets').append(b);buttons.push(b);
 });
 const weightsFor=p=>phases.map((_,i)=>Math.max(0,1-Math.abs(i-p),1-Math.abs(i+5-p)));
-let weights,current,request,displayPos;
-function drawScene(w,marker){
- weights=w;displayPos=marker;
+let weights,current,request,displayPos,renderStudyLight;
+// Normalize each layer against those below it so a crossfade stays opaque.
+function blendPhotos(layers,w){
  let total=0;
- images.forEach((img,i)=>{
+ layers.forEach((img,i)=>{
   total+=w[i];img.style.opacity=total?w[i]/total:0;
  });
+}
+function drawScene(w,marker){
+ weights=w;displayPos=marker;
+ blendPhotos(images,w);
+ renderStudyLight?.(w);
  $('scene').classList.add('ready');
  const style=document.documentElement.style;
  const tint=accentAt(shades,w).map(Math.round);
