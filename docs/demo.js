@@ -9,8 +9,8 @@ function demoRows(){
   ['direction','方向、指导',386],
   ['sheet','一张纸、表格、床单',312]
  ];
- return entries.reverse().map(([caption,translation,count])=>({
-  uid:crypto.randomUUID(),kind:'word',caption,translation,tags:[],memo:'词频记录：'+count+' 次'
+ return entries.reverse().map(([caption,translation,count],i)=>({
+  uid:'48ef2f91-9d9a-44d7-9570-771a78ceb09'+i,kind:'word',caption,translation,tags:[],memo:'词频记录：'+count+' 次'
  }));
 }
 if(demo){

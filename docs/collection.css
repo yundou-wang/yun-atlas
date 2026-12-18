@@ -273,3 +273,7 @@ body:has(#library[open]) #portals{visibility:hidden}
  #library #browse>*{flex-shrink:0}
  #library #browse #items{flex-shrink:1;overflow:auto;padding:4px;margin:-4px;scrollbar-width:thin;scrollbar-color:#fff6 transparent}
 }
+#library #syncWords{margin-left:auto;border-radius:22px;border:1px solid #ffffff50;min-height:34px;padding:5px 13px;color:white;font-size:12px;background:#ffffff17;gap:6px;white-space:nowrap}
+#library #syncWords svg{width:15px}
+#library #syncWords:not([hidden])+#manager{margin-left:5px}
+@media(max-width:445px){#library .endrow:has(#syncWords:not([hidden])) .notice{flex-basis:100%}#library #syncWords{margin-left:0}}

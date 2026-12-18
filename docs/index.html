@@ -8,16 +8,17 @@
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="image" href="assets/collection-shirt.jpg">
 <link rel="stylesheet" href="lake.css?v=study09">
-<link rel="stylesheet" href="collection.css?v=study09">
+<link rel="stylesheet" href="collection.css?v=words01">
 <link rel="stylesheet" href="study.css?v=light01">
 <script defer src="suncalc.js"></script>
 <script defer src="lake.js?v=light01"></script>
 <script defer src="vault.js?v=space05"></script>
 <script defer src="english.js?v=space05"></script>
-<script defer src="demo.js?v=five02"></script>
+<script defer src="demo.js?v=words01"></script>
 <script defer src="relations.js?v=five02"></script>
 <script defer src="study.js?v=five02"></script>
-<script defer src="collection.js?v=five02"></script>
+<script defer src="words.js?v=words01"></script>
+<script defer src="collection.js?v=words01"></script>
 <link rel="stylesheet" href="relations.css?v=five02">
 </head>
 <body>
@@ -223,6 +224,7 @@
   <p role="alert" id="error"></p>
   <div class="endrow">
    <span class="notice"><svg viewBox="0 0 24 24"><path d="M3 14l2.2-9h13.6L21 14M3 14h18v6H3zM17 17h1"/></svg>保存在此浏览器</span>
+   <button id="syncWords" hidden title="只导出单词、释义、词性、词频和掌握状态"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>同步单词</button>
    <button id="manager"><svg viewBox="0 0 24 24"><path d="M3 6h7m4 0h7M3 18h11m4 0h3M10 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM14 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM3 12h3m4 0h11M6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z"/></svg>数据管理</button>
    <div id="actions" hidden><button id="cancel">取消</button><button id="save" class="solid" form="edit">保存收藏</button></div>
   </div>

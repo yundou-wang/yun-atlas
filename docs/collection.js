@@ -98,6 +98,7 @@
   page=name;detailOrigin=null;clear();English.stop();message('');$('error').textContent='';
   $('libTitle').textContent=title;
   for(const id of ['browse','edit','detail','manage','auth'])$(id).hidden=id!==name;
+  $('syncWords').hidden=!english||name!=='browse';
   $('actions').hidden=name!=='edit';$('back').hidden=name==='browse';$('manager').hidden=!!demo||name!=='browse';
   $('secret').value='';lib.scrollTop=pane.scrollTop=0;
  }
@@ -234,8 +235,24 @@
   });
  }
  $('point').onclick=()=>openSpace(false);
+ // Insert the five initial words once, never overwrite an existing word.
+ const seedKey='yun.words.initial.v1';
+ async function studyData(){
+  if(demo)return transact();
+  try{if(localStorage.getItem(seedKey))return transact()}catch{return transact()}
+  const result=await transact((store,rows)=>{
+   const names=new Set(rows.filter(r=>r.kind==='word').map(r=>r.caption.trim().toLowerCase()));
+   for(const row of demoRows()){
+    if(names.has(row.caption)||rows.some(r=>r.uid===row.uid))continue;
+    store.add(row);rows.push(row);
+   }
+   return rows.reverse();
+  });
+  try{localStorage.setItem(seedKey,'1')}catch{}
+  return result;
+ }
  const refreshStudy=initStudy(async()=>{
-  const data=await transact();
+  const data=await studyData();
   return data.filter(isEnglish).map(({uid,caption,kind,translation,tags})=>({uid,caption,kind,translation,tags}));
  },target=>openSpace(true,target));
  $('find').oninput=render;
@@ -391,6 +408,14 @@
   $('connect').textContent=connection?'断开连接':'连接 GitHub';
   $('remoteOps').hidden=!connection;
  }
+ $('syncWords').onclick=()=>run(async alive=>{
+  const rows=await studyData();if(!alive())return;
+  const packet=WordFile.build(rows);
+  const blob=new Blob([JSON.stringify(packet,null,2)],{type:'application/octet-stream'});
+  if(blob.size>8*1024*1024)throw Error('单词文件超过 8 MB，已停止。');
+  download(blob,'湖畔单词-'+new Date().toISOString().replace(/[^0-9]/g,'').slice(0,14)+'.yunwords');
+  message('已生成 '+packet.words.length+' 个单词。请在安装了「湖畔单词同步」的 Mac 上打开下载的 .yunwords 文件，确认后才会备份到 GitHub 并更新 Obsidian。');
+ });
  $('manager').onclick=()=>manage();
  $('connect').onclick=()=>{
   if(connection){connection=null;manage()}else panel('auth','连接 GitHub');
@@ -400,6 +425,7 @@
   const token=$('secret').value.trim();$('secret').value='';
   run(async alive=>{
    message('正在验证私有仓库…');
+   if(token&&$('repository').value.trim().toLowerCase()==='yun-words')throw Error('单词专用库不接收完整备份。请在英语列表使用「同步单词」。');
    const remote=await Vault.connect($('repository').value.trim(),token,controller.signal);
    if(alive()){connection=remote;manage();message('已连接。点击备份才会上传，目前未传输收藏。')}
   });
