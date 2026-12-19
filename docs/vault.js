@@ -136,18 +136,24 @@ const Vault=(()=>{
    reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);
   });
  }
- // The short-lived token stays inside this connection, never in the database or in a URL.
+ // Never put credentials in request URLs or exported snapshots.
  async function connect(repo,token,signal){
   check(/^github_pat_[a-zA-Z0-9_]+$/.test(token),'请使用只授权目标私有库的精细权限令牌。');
   check(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/.test(repo),'仓库名称无效。');
   async function api(path,{put,raw,missing}={}){
    const headers={Authorization:'Bearer '+token,Accept:raw?'application/vnd.github.raw+json':path.includes('/contents/')?'application/vnd.github.object+json':'application/vnd.github+json'};
    if(put)headers['Content-Type']='application/json';
-   const r=await fetch('https://api.github.com'+path,{method:put?'PUT':'GET',headers,signal,redirect:'error',
-    credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',body:put?JSON.stringify(put):undefined});
-   if(missing&&r.status===404)return null;
-   check(r.ok,({401:'令牌无效或过期。',403:'无权限或请求额度不足。请检查目标库的 Contents 权限。',404:'未找到私有库或备份，请检查仓库名称和授权。',409:'仓库已有新版本，请重新读取后再操作。',422:'GitHub 未接受本次写入，请重新连接后重试。'})[r.status]||'GitHub 请求失败，请稍后重试。');
-   return raw?r.blob():r.json();
+   const request=new AbortController(),stop=()=>request.abort();
+   signal.throwIfAborted();
+   signal.addEventListener('abort',stop,{once:true});
+   const timer=setTimeout(stop,90000);
+   try{
+    const r=await fetch('https://api.github.com'+path,{method:put?'PUT':'GET',headers,signal:request.signal,redirect:'error',
+     credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',body:put?JSON.stringify(put):undefined});
+    if(missing&&r.status===404)return null;
+    if(!r.ok)throw Object.assign(Error(({401:'令牌无效或过期。',403:'无权限或请求额度不足。请检查目标库的 Contents 权限。',404:'未找到私有库或备份，请检查仓库名称和授权。',409:'仓库已有新版本，请重新读取后再操作。',422:'GitHub 未接受本次写入，请重新连接后重试。'})[r.status]||'GitHub 请求失败，请稍后重试。'),{status:r.status});
+    return await (raw?r.blob():r.json());
+   }finally{clearTimeout(timer);signal.removeEventListener('abort',stop)}
   }
   const owner=await api('/user');
   const root='/repos/'+encodeURIComponent(owner.login)+'/'+repo;
@@ -161,7 +167,7 @@ const Vault=(()=>{
   const info=()=>api(index,{missing:true});
   await api(root+'/contents');
   return {
-   name:initial.full_name,
+   name:initial.full_name,id:initial.id,
    async pull(progress){
     await verify();
     const file=await api(index,{raw:true,missing:true});
@@ -177,6 +183,52 @@ const Vault=(()=>{
      blobs.set(hash,new Blob([bytes]));
     }
     return {meta,blobs};
+   },
+   async snapshot({meta,blobs},progress,baseline,manual=false){
+    await verify();
+    const prev=await info();
+    let same=false;
+    const conflict=()=>{throw Object.assign(Error('云端版本已变化，已暂停。请先从私有库导入并核对，再手动备份。'),{status:409})};
+    if(prev){
+     check(prev.sha&&prev.size<=32*1024*1024,'云端清单异常，已暂停。');
+     const file=await api(index,{raw:true});
+     const other=JSON.parse(await file.text());
+     validateMeta(other);
+     if((await info())?.sha!==prev.sha)conflict();
+     const local=new Map(meta.items.map(row=>[row.uid,JSON.stringify(row)]));
+     const includes=other.items.every(row=>local.get(row.uid)===JSON.stringify(row));
+     same=includes&&local.size===other.items.length;
+     if(!manual&&!same&&prev.sha!==baseline&&(baseline||!includes))conflict();
+    }else if(baseline&&!manual)conflict();
+    if(!meta.items.length&&!prev)return {sha:null};
+    if(manual&&!same&&!confirm('用本机 '+meta.items.length+' 条记录更新 '+initial.full_name+' 的最新备份？不会自动合并云端修改，旧版本保留在提交历史中。'))return null;
+    const manifest=new Blob([JSON.stringify(meta)]);
+    check(manifest.size<=32*1024*1024,'索引过大，请先使用本地备份。');
+    let i=0;
+    const listing=blobs.size?await api(dir+'assets',{missing:true}):null;
+    const entries=Array.isArray(listing)?listing:(listing?.entries||[]);
+    const listed=new Map(entries.map(e=>[e.name,e]));
+    for(const [hash,b] of blobs){
+     progress('检查附件 '+(++i)+' / '+blobs.size);
+     const name=hash+'.bin',path=dir+'assets/'+name;
+     const existing=listed.get(name)||(entries?.length>=1000?await api(path,{missing:true}):null);
+     if(existing){
+      const gitBlob=new Blob(['blob '+b.size+'\0',b]);
+      const bytes=await crypto.subtle.digest('SHA-1',await gitBlob.arrayBuffer());
+      const oid=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
+      check(existing.size===b.size&&existing.sha===oid,'云端附件与本地不符，已暂停。');
+      continue;
+     }
+     progress('上传附件 '+i+' / '+blobs.size);
+     await verify();
+     await api(path,{put:{message:'Store attachment',content:await base64(b)}});
+    }
+    await verify();
+    if((await info())?.sha!==prev?.sha)conflict();
+    if(same)return {sha:prev.sha};
+    const result=await api(index,{put:{message:'Save collection snapshot',content:await base64(manifest),sha:prev?.sha}});
+    check(result.content?.sha&&(await info())?.sha===result.content.sha,'未能确认新备份，请检查私有库。');
+    return {sha:result.content.sha};
    },
    async push({meta,blobs},progress){
     check(meta.items.length,'没有可备份的内容。');

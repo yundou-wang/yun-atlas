@@ -6,7 +6,7 @@
  const labels={image:'图片',link:'链接',file:'文件',memo:'笔记',ai:'AI 作品',word:'单词',phrase:'短语',sentence:'句子'};
  const mainTypes=['image','link','file','memo','ai'],langTypes=['word','phrase','sentence'];
  const isEnglish=r=>langTypes.includes(r.kind);
- let database,session=0,connection,controller,busy=false;
+ let database,session=0,controller,busy=false;
  let records=[],urls=[],tags=[],file,editing,detailOrigin;
  let page='browse',english=false,filter='all',kind='image';
  function el(tag,text='',cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;return n}
@@ -65,7 +65,10 @@
      result=work?.(store,read.result);
     }catch(e){tx.abort();reject(e)}
    };
-   tx.oncomplete=()=>resolve(result??read.result.reverse());
+   tx.oncomplete=()=>{
+    resolve(result??read.result.reverse());
+    if(work)cloud?.changed();
+   };
    tx.onabort=()=>reject(tx.error||Error('保存失败，请检查浏览器存储空间。'));
   });
  }
@@ -104,7 +107,7 @@
   for(const id of ['browse','edit','detail','manage','auth'])$(id).hidden=id!==name;
   $('syncWords').hidden=!english||name!=='browse';
   $('actions').hidden=name!=='edit';$('back').hidden=name==='browse';$('manager').hidden=!!demo||name!=='browse';
-  $('secret').value='';lib.scrollTop=pane.scrollTop=0;
+  $('secret').value='';if(name==='auth')$('autoCloud').checked=false;lib.scrollTop=pane.scrollTop=0;
  }
  function download(blob,name){
   const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);
@@ -263,7 +266,7 @@
  },target=>openSpace(true,target));
  $('find').oninput=render;
  lib.onclose=()=>{
-  session++;controller?.abort();connection=null;detailOrigin=null;setBusy(false);English.stop();clear();resetForm();
+  session++;controller?.abort();cloud?.close();detailOrigin=null;setBusy(false);English.stop();clear();resetForm();
   $('secret').value='';$('repository').value='yun-database';$('connected').textContent='';$('find').value='';records=[];f.related.replaceChildren();
   directEntry=false;refreshStudy();
   if(portals.matches(':hover')||portals.querySelector(':focus-visible'))checkLinks();
@@ -427,12 +430,27 @@
    switchSpace(english);$('add').focus({preventScroll:true});
   });
  };
+ let cloudView={label:'尚未连接',state:'off'};
+ function drawCloud(view){
+  cloudView=view;
+  const {remote,auto,label,state,last}=view;
+  $('cloudTitle').textContent=auto?'自动备份 · 已开启':remote?'手动备份':'云端备份';
+  $('connected').textContent=remote?'已连接 '+remote.name:auto?'yundou-wang/yun-database':state==='busy'?'正在断开…':'尚未连接';
+  $('connect').textContent=remote||auto?'断开连接':'连接 GitHub';
+  $('cloudBox').dataset.state=state;
+  $('remoteOps').hidden=!remote;
+  $('pushData').hidden=state==='busy';
+  $('cloudStatus').textContent=remote||auto||state==='error'?label:'连接后可选择自动备份';
+  $('cloudTime').textContent=last?'上次核对 '+new Date(last).toLocaleString('zh-CN',{hour12:false}):'';
+  $('cloudRetry').hidden=!auto||!['error','pending'].includes(state);
+  $('pushData').textContent=auto?'立即备份':'备份到私有库';
+  $('saveNotice').textContent=auto?({ok:'已同步',busy:'同步中',error:'同步异常',pending:'待备份'}[state]||'本机已保存'):'保存在此浏览器';
+ }
+ const cloud=demo?null:createCloud(()=>transact(),drawCloud);
  function manage(){
   panel('manage','数据管理');
   Album.usage(records);
-  $('connected').textContent=connection?'已连接 '+connection.name:'尚未连接';
-  $('connect').textContent=connection?'断开连接':'连接 GitHub';
-  $('remoteOps').hidden=!connection;
+  drawCloud(cloudView);
  }
  $('syncWords').onclick=()=>run(async alive=>{
   const rows=await studyData();if(!alive())return;
@@ -444,26 +462,28 @@
  });
  $('manager').onclick=()=>manage();
  $('connect').onclick=()=>{
-  if(connection){connection=null;manage()}else panel('auth','连接 GitHub');
+  if(cloud.remote||cloud.auto)run(async()=>cloud.disconnect());else panel('auth','连接 GitHub');
  };
+ $('cloudRetry').onclick=()=>cloud.sync();
  $('authForm').onsubmit=e=>{
   e.preventDefault();
   const token=$('secret').value.trim();$('secret').value='';
   run(async alive=>{
    message('正在验证私有仓库…');
    if(token&&$('repository').value.trim().toLowerCase()==='yun-words')throw Error('单词专用库不接收完整备份。请在英语列表使用「同步单词」。');
-   const remote=await Vault.connect($('repository').value.trim(),token,controller.signal);
-   if(alive()){connection=remote;manage();message('已连接。点击备份才会上传，目前未传输收藏。')}
+   await cloud.connect($('repository').value.trim(),token,$('autoCloud').checked,controller.signal);
+   if(alive())manage();
   });
  };
  function backup(action){
+  if(action==='cloud'&&cloud.auto){cloud.sync(true);return}
   run(async alive=>{
    message('正在核对记录和附件…');
    const data=await transact(),packed=await Vault.pack(data);
    if(!alive())return;
    records=data;
    if(action==='cloud'){
-    if(await connection.push(packed,t=>{if(alive())message(t)})&&alive())message('备份成功，GitHub 已确认 '+data.length+' 条记录。');
+    if(await cloud.remote.push(packed,t=>{if(alive())message(t)})&&alive())message('备份成功，GitHub 已确认 '+data.length+' 条记录。');
     else if(alive())message('已取消。');
    }else if(action==='export'){
     download(Vault.exportFile(packed),'Yun-'+new Date().toISOString().slice(0,10)+'.yun');
@@ -478,7 +498,7 @@
  function restore(file){
   run(async alive=>{
    message('正在读取并校验备份…');
-   const incoming=file?await Vault.unpack(file):await connection.pull(t=>{if(alive())message(t)});
+   const incoming=file?await Vault.unpack(file):await cloud.remote.pull(t=>{if(alive())message(t)});
    const before=await transact(),local=await Vault.pack(before,file);
    if(!alive())return;
    const {additions,repairs,duplicate,conflict}=Vault.mergePlan(local,incoming);

@@ -327,3 +327,13 @@ body:has(#library[open]) #portals{visibility:hidden}
  #photoTools,.galleryBar{gap:4px}
  #library #photoTools button,#library #detail .galleryBar button{padding-inline:8px}
 }
+#library #autoChoice{display:flex;flex-direction:row;align-items:center;gap:9px;cursor:pointer}
+#library #autoCloud{width:18px;height:18px;min-height:0;flex:none;accent-color:#bcdeff;appearance:auto}
+#library #cloudBox{border-color:#e4f3ff40;background:#182b4538}
+#library #cloudBox .row{justify-content:space-between;flex-wrap:wrap}
+#library #cloudBox .tools:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#library #cloudBox button{font-size:13px;white-space:nowrap}
+#library #cloudBox #cloudStatus{margin-top:10px;color:#edf4ff}
+#library #cloudBox[data-state=ok] #cloudStatus{color:#aeffdb}
+#library #cloudBox:is([data-state=pending],[data-state=error]) #cloudStatus{color:#ffe2ad}
+#library #cloudRetry:not([hidden]){margin-top:8px;text-decoration:underline}

@@ -2,17 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#192635">
 <title>YUN · 湖畔</title>
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="image" href="assets/collection-shirt.jpg">
 <link rel="stylesheet" href="lake.css?v=study09">
-<link rel="stylesheet" href="collection.css?v=album21">
+<link rel="stylesheet" href="collection.css?v=cloud01">
 <link rel="stylesheet" href="study.css?v=light01">
 <script defer src="suncalc.js"></script>
 <script defer src="lake.js?v=light01"></script>
-<script defer src="vault.js?v=album21"></script>
+<script defer src="vault.js?v=cloud01"></script>
 <script defer src="demo.js?v=words01"></script>
 <script defer src="listening.js?v=story07"></script>
 <script defer src="english.js?v=cet07"></script>
@@ -22,7 +23,8 @@
 <script defer src="study.js?v=story07"></script>
 <script defer src="words.js?v=words01"></script>
 <script defer src="album.js?v=album21"></script>
-<script defer src="collection.js?v=album21"></script>
+<script defer src="cloud.js?v=cloud01"></script>
+<script defer src="collection.js?v=cloud01"></script>
 <link rel="stylesheet" href="relations.css?v=day05">
 <link rel="stylesheet" href="story.css?v=story07">
 </head>
@@ -257,10 +259,15 @@
   <section id="detail" hidden></section>
   <section id="manage" hidden>
    <div class="statusbox"><b id="totals"></b><p id="assetSize"></p>
-    <div id="storage"><meter min="0" max="1" value="0" aria-label="本站存储使用比例" hidden></meter><p id="quota" role="status"></p></div><p>收藏保存在当前浏览器，清除网站数据会删除本地记录。请定期备份。</p></div>
+    <div id="storage"><meter min="0" max="1" value="0" aria-label="浏览器本地存储使用比例" hidden></meter><p id="quota" role="status"></p></div><p>清除网站数据会删除本地记录和连接设置。</p></div>
    <h3>GitHub 私有仓库</h3>
-   <div class="row"><div><b>手动云备份</b><p id="connected">尚未连接</p></div><button id="connect" class="solid">连接 GitHub</button></div>
+   <div class="statusbox" id="cloudBox">
+   <div class="row"><div><b id="cloudTitle">云端备份</b><p id="connected">尚未连接</p></div><button id="connect" class="solid">连接 GitHub</button></div>
+   <p id="cloudStatus" role="status"></p>
+   <p id="cloudTime"></p>
+   <button id="cloudRetry" hidden>重新检查</button>
    <div class="tools" id="remoteOps" hidden><button id="pushData">备份到私有库</button><button id="pullData">从私有库导入</button></div>
+   </div>
    <h3>本地备份</h3>
    <button class="task" id="exportData">导出完整备份<small>包含收藏、英语条目和附件，请妥善保管</small></button>
    <button class="task" id="importData">从备份导入<small>先预览再合并，跳过重复和冲突项</small></button>
@@ -268,19 +275,21 @@
    <button class="task" id="verifyData">检查本地数据<small>核对记录、关联和附件完整性</small></button>
   </section>
   <section id="auth" hidden>
-   <div class="statusbox">仅连接你名下的私有仓库。请使用短期精细权限令牌，只授权目标库的 Contents 读写权限。令牌直连 GitHub，关闭空间即断开。</div>
+   <div class="statusbox">使用精细权限令牌，只给目标私有库 Contents 读写权限。手动连接会在关闭收藏空间后断开。</div>
    <form id="authForm" autocomplete="off">
     <label>仓库名称<input id="repository" required value="yun-database" maxlength="100" pattern="[a-zA-Z0-9_.\-]+"></label>
     <label>GitHub 精细权限令牌<input type="password" id="secret" required autocomplete="off" placeholder="github_pat_…"></label>
     <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">前往 GitHub 创建令牌 ↗</a>
+    <label id="autoChoice"><input id="autoCloud" type="checkbox">在这台设备上记住连接并自动备份</label>
+    <p>只在自己的设备上开启。令牌加密保存在此浏览器，同源网页仍有访问风险。将全部收藏、英语和附件备份至 yundou-wang/yun-database。关闭网页后暂停，下次打开补传。</p>
     <button class="solid">验证并连接</button>
    </form>
-   <p>连接后可手动备份和导入。备份保留在仓库历史中，删除本地条目不会清除历史。仅在自己的设备上操作。</p>
+   <p>断开连接会清除此浏览器的授权信息。删除本地条目不会清除 GitHub 提交历史。</p>
   </section>
   <p role="status" id="message"></p>
   <p role="alert" id="error"></p>
   <div class="endrow">
-   <span class="notice"><svg viewBox="0 0 24 24"><path d="M3 14l2.2-9h13.6L21 14M3 14h18v6H3zM17 17h1"/></svg>保存在此浏览器</span>
+   <span class="notice"><svg viewBox="0 0 24 24"><path d="M3 14l2.2-9h13.6L21 14M3 14h18v6H3zM17 17h1"/></svg><span id="saveNotice">保存在此浏览器</span></span>
    <button id="syncWords" hidden title="只导出单词、释义、词性、词频和掌握状态"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>同步单词</button>
    <button id="manager"><svg viewBox="0 0 24 24"><path d="M3 6h7m4 0h7M3 18h11m4 0h3M10 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM14 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM3 12h3m4 0h11M6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z"/></svg>数据管理</button>
    <div id="actions" hidden><button id="cancel">取消</button><button id="save" class="solid" form="edit">保存收藏</button></div>
