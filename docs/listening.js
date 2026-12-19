@@ -80,7 +80,7 @@ const Listening=(()=>{
    utter.onboundary=e=>{
     if(ticket!==turn||!prefs.sync||e.name!=='word')return;
     const part=item.en.slice(e.charIndex).match(/^[a-z]+(?:[-’'][a-z]+)*/i);
-    onWord(part?part[0].toLowerCase():null);
+    onWord(part?part[0].toLowerCase():null,e.charIndex);
    };
    utter.onend=()=>complete(ticket,(performance.now()-begun)/1000);
    utter.onerror=()=>{if(ticket===turn){stop();status('设备朗读失败，请检查英语语音。')}};

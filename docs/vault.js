@@ -25,6 +25,8 @@ const Vault=(()=>{
   check(linkOK(out.link),'包含无效来源网址。');
   check(Array.isArray(item.tags)&&item.tags.length<=8&&item.tags.every(t=>typeof t==='string'&&t.length<=20));
   out.tags=[...item.tags];out.liked=!!item.liked;out.mastered=!!item.mastered;
+  if(typeof item.independent==='boolean'&&['word','phrase','sentence'].includes(item.kind))
+   out.independent=item.independent;
   function asset(ref){
    const {hash,size,type}=ref||{};
    check(typeof hash==='string'&&/^[0-9a-f]{64}$/.test(hash)&&Number.isInteger(size)&&size>0&&size<=limit);

@@ -104,7 +104,7 @@
    if(busy){refreshPending=true;return}
    const changed=data.length!==records.length||data.some((row,i)=>{
     const old=records[i];
-    return ['id','uid','revision','liked','mastered','related'].some(k=>old[k]!==row[k]);
+    return ['id','uid','revision','liked','mastered','related','independent'].some(k=>old[k]!==row[k]);
    });
    if(changed)records=data;
    if(page==='manage')Album.usage(data);
@@ -152,13 +152,18 @@
   run(async alive=>{
    const value=await transact((store,rows)=>{
     const row=rows.find(x=>x.uid===item.uid);if(!row)throw Error('记录已删除，请重新打开空间。');
-    row[field]=!row[field];store.put(row);return row[field];
+    if(field==='independent'){
+     if(row.id!==item.id||GitHubLesson.isDot(row)!==GitHubLesson.isDot(item))
+      throw Error('白点设置已在其他页面更改，请重新打开详情。');
+     row.independent=!GitHubLesson.isDot(row);
+     row.revision=crypto.randomUUID();
+    }else row[field]=!row[field];
+    store.put(row);return row;
    });
    if(alive()){
-    item[field]=value;
     const current=records.find(r=>r.uid===item.uid);
-    if(current)current[field]=value;
-    done(value);
+    if(current)Object.assign(current,value);
+    done(value[field]);
    }
   });
  }
@@ -184,6 +189,8 @@
   if(related)detail.append(btn('关联收藏 · '+related.caption,()=>showDetail(related,item)));
   const controls=el('div','','tools');
   if(isEnglish(item))controls.append(btn(item.mastered?'重新复习':'标记已掌握',()=>update(item,'mastered',finishDetail)));
+  if(isEnglish(item))controls.append(btn(GitHubLesson.isDot(item)?'收起独立白点':'设为独立白点',
+   ()=>update(item,'independent',finishDetail)));
   controls.append(btn('编辑',()=>{
    if(detailOrigin)switchSpace(false);
    editor(item);
@@ -227,7 +234,8 @@
   for(const b of $('filters').children)b.setAttribute('aria-pressed',String(filter===b.dataset.kind));
   const matching=records.filter(r=>{
    if(isEnglish(r)!==english)return false;
-   if(filter==='review'){if(r.mastered)return false}
+   if(filter==='dots'){if(!GitHubLesson.isDot(r))return false}
+   else if(filter==='review'){if(r.mastered)return false}
    else if(filter!=='all'&&filter!==r.kind&&!(filter==='image'?Vault.photos(r).length:['link','memo'].includes(filter)&&r[filter]))return false;
    return !key||[r.caption,r.memo,r.link,r.translation,r.phrases,r.usage,r.category,r.fileName,r.model,r.prompt,...r.tags].join(' ').toLowerCase().includes(key);
   });
@@ -247,7 +255,7 @@
  function kinds(container,values,current,handler){
   container.replaceChildren();
   for(const v of values){
-   const b=btn(labels[v]||(v==='review'?'复习':'全部'),()=>handler(v));
+   const b=btn(labels[v]||(v==='review'?'复习':v==='dots'?'白点':'全部'),()=>handler(v));
    b.dataset.kind=v;b.setAttribute('aria-pressed',String(v===current));container.append(b);
   }
  }
@@ -255,10 +263,10 @@
   panel('browse',english?'英语学习':'我的收藏');
   $('find').placeholder=english?'搜索英文或中文':'搜索标题、标签或笔记';
   $('add').textContent=english?'＋ 新增英语':'＋ 新建收藏';
-  kinds($('filters'),english?['all',...langTypes,'review']:['all',...mainTypes],filter,v=>{filter=v;render()});
+  kinds($('filters'),english?['dots','all',...langTypes,'review']:['all',...mainTypes],filter,v=>{filter=v;render()});
   render();
  }
- function switchSpace(to){english=to;filter='all';$('find').value='';browse()}
+ function switchSpace(to){english=to;filter=to?'dots':'all';$('find').value='';browse()}
  let directEntry=false;
  function finishDetail(){
   if(directEntry)lib.close();
@@ -284,7 +292,8 @@
  }
  $('point').onclick=()=>openSpace(false);
  // Each lesson is installed once. Keep the original flag so deleted words stay deleted.
- const lessons=[['yun.words.initial.v1',demoRows],['yun.words.github.v1',GitHubLesson.rows]];
+ const lessons=[['yun.words.initial.v1',demoRows],['yun.words.github.v1',GitHubLesson.rows],
+  ['yun.words.github.menu.v1',GitHubLesson.menuRows]];
  async function studyData(){
   if(demo)return transact();
   let pending;
@@ -306,7 +315,7 @@
  }
  const refreshStudy=initStudy(async()=>{
   const data=await studyData();
-  return data.filter(isEnglish).map(({uid,caption,kind,translation,tags,usage})=>({uid,caption,kind,translation,tags,usage}));
+  return data.filter(isEnglish).map(({uid,caption,kind,translation,tags,usage,independent})=>({uid,caption,kind,translation,tags,usage,independent}));
  },target=>openSpace(true,target));
  $('find').oninput=render;
  lib.onclose=()=>{
@@ -499,7 +508,9 @@
    const data=await transact();if(!alive())return;
    records=data;resetForm();
    if(directEntry){lib.close();return}
-   switchSpace(english);$('add').focus({preventScroll:true});
+   switchSpace(english);
+   if(english&&!GitHubLesson.isDot(records.find(r=>r.uid===item.uid)||item)){filter=kind;render()}
+   $('add').focus({preventScroll:true});
   });
  };
  let cloudView={label:'尚未连接',state:'off'};

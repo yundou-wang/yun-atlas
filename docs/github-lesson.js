@@ -41,8 +41,26 @@ const GitHubLesson=(()=>{
   ['MCP registry','MCP 注册目录','An MCP registry helps you discover MCP servers.','MCP 注册目录可以帮助你找到 MCP 服务器。','MCP 是 Model Context Protocol（模型上下文协议）的缩写。M 读作 /em/，所以这里用 an。GitHub Copilot 是 AI 编程助手，Codespaces 提供云端开发环境。'],
   ['home page','首页、主页','Click the logo to return to the home page.','点击标志返回首页。','Home 是常见的首页菜单名。home page 也可以写作 homepage。']
  ];
- const part=Object.fromEntries(words.map(([word,,pos])=>[word,pos]));
+ const menu=[
+  ['Home','首页','名词','Click Home to return to your dashboard.','点击首页返回仪表板。','Home 是导航栏里的首页入口，常见搭配是 home page。'],
+  ['Codespaces','云端开发环境','专有名词','I use GitHub Codespaces to write code in my browser.','我用 GitHub Codespaces 在浏览器中编写代码。','code 表示代码，space 表示空间。一个云端开发环境称为 a codespace。'],
+  ['Copilot','AI 编程助手','专有名词','GitHub Copilot helped me write a test.','GitHub Copilot 帮我编写了一个测试。','普通名词 copilot 指副驾驶员。这里是 GitHub 的 AI 编程助手。'],
+  ['Marketplace','应用市场','名词','I found a useful app on GitHub Marketplace.','我在 GitHub 应用市场找到了一款实用的应用。','marketplace 由 market 和 place 构成，可以指线下市场或线上交易平台。']
+ ];
+ const part=Object.fromEntries([...words,...menu].map(([word,,pos])=>[word.toLowerCase(),pos]));
  const prefix='d87ed453-7a03-41ff-920f-60b470db13';
+ const menuRows=()=>menu.map(([caption,translation,pos,en,zh,note],i)=>({
+  uid:prefix+(20+i),kind:'word',caption,translation,tags:[],usage:en+'\n'+zh,memo:pos+' · '+note
+ }));
+ const name=r=>r.caption.trim().replace(/\s+/g,' ').toLowerCase();
+ const term=r=>r.kind==='phrase'&&['pull request','mcp registry'].includes(name(r));
+ // Only demote the two built-in base words. Respect a learner's own records.
+ function isDot(r){
+  if(typeof r.independent==='boolean')return r.independent;
+  if(r.uid===prefix+'01'&&name(r)==='request'||r.uid===prefix+'07'&&name(r)==='registry')return false;
+  return r.kind==='word'||term(r);
+ }
+ const graphTerm=r=>isDot(r)&&(r.kind==='word'||term(r));
  function rows(){
   return [...words,...phrases].map(([caption,translation,...details],i)=>{
    const word=i<words.length;
@@ -53,14 +71,18 @@ const GitHubLesson=(()=>{
  }
  const scenes=[
   {name:'个人数据库',english:'Personal Database',
-   words:['project','discussion','repository','issue','request'],
-   meanings:['项目','讨论','仓库','问题','请求'],zhWords:['项目','讨论','仓库','问题','请求'],
+   words:['project','discussion','repository','issue','pull request'],
+   meanings:['项目','讨论','仓库','问题','拉取请求'],zhWords:['项目','讨论','仓库','问题','拉取请求'],
    en:'I started a project to build a personal database. During a discussion about backups, a teammate spotted an issue in the code. I opened a pull request in our private repository to fix it.',
    zh:'我启动了一个搭建个人数据库的项目。在讨论备份时，一位队友发现了代码里的一个问题。我在我们的私有仓库中发起了一个拉取请求来修复它。'},
   {name:'发现 AI 工具',english:'Finding AI Tools',
-   words:['feed','explore','registry'],meanings:['信息流','探索','注册目录'],zhWords:['信息流','探索','注册目录'],
-   en:'A post in my GitHub feed inspired me to explore new tools. I found an MCP server in the registry and tried it with GitHub Copilot in GitHub Codespaces.',
-   zh:'GitHub 信息流里的一篇帖子启发我去探索新工具。我在注册目录里找到了一个 MCP 服务器，并在 GitHub Codespaces 中配合 GitHub Copilot 试用了它。'}
+   words:['feed','explore','mcp registry'],meanings:['信息流','探索','MCP 注册目录'],zhWords:['信息流','探索','MCP 注册目录'],
+   en:'A post in my GitHub feed inspired me to explore new tools. I found a server in the MCP registry and tried it with GitHub Copilot in GitHub Codespaces.',
+   zh:'GitHub 信息流里的一篇帖子启发我去探索新工具。我在 MCP 注册目录里找到了一个服务器，并在 GitHub Codespaces 中配合 GitHub Copilot 试用了它。'},
+  {name:'初探 GitHub',english:'Getting Started',
+   words:['home','marketplace','copilot','codespaces'],meanings:['首页','应用市场','AI 编程助手','云端开发环境'],zhWords:['首页','应用市场','Copilot','Codespaces'],
+   en:'I clicked Home to check my dashboard, then browsed GitHub Marketplace. Later, I used GitHub Copilot to write a test in GitHub Codespaces.',
+   zh:'我点击首页查看仪表板，随后浏览了 GitHub 应用市场。后来，我用 GitHub Copilot 在 GitHub Codespaces 中写了一个测试。'}
  ];
- return {rows,part,scenes};
+ return {rows,menuRows,part,scenes,isDot,graphTerm};
 })();

@@ -21,24 +21,30 @@ function initRelations(show){
   'explore exploration exploratory explorer','feed feeder feeding','register registry registration');
  synonyms.push('conversation discussion');
  opposites.push('public private');
- topics.push(['GitHub 协作','project issue request repository discussion'],
-  ['信息交流','discussion conversation feed'],['探索发现','explore registry marketplace'],
-  ['开发工具','registry copilot codespaces']);
+ topics.push(['GitHub 协作',['project','issue','pull request','repository','discussion']],
+  ['信息交流','discussion conversation feed home'],['探索发现',['explore','mcp registry','marketplace']],
+  ['开发工具',['mcp registry','copilot','codespaces']]);
  Object.assign(inflections,{
   issue:['issues','issued','issuing'],request:['requests','requested','requesting'],
   repository:['repositories'],project:['projects'],discussion:['discussions'],
-  explore:['explores','explored','exploring'],feed:['feeds','fed','feeding'],registry:['registries']
+  explore:['explores','explored','exploring'],feed:['feeds','fed','feeding'],registry:['registries'],
+  'pull request':['pull requests'],'mcp registry':['mcp registries']
  });
  const norm=s=>s.trim().toLowerCase().replace(/\s+/g,' ').replaceAll('’',"'");
- const tokens=s=>norm(s).match(/[a-z]+(?:[-'][a-z]+)*/g)||[];
  const forms=s=>[s,...(Object.hasOwn(inflections,s)?inflections[s]:[])];
- const has=(s,w)=>tokens(s).some(t=>forms(w).includes(t));
+ // Match whole menu terms before individual words for highlights and quiz blanks.
+ function splitTerms(text,words){
+  const multi=words.filter(w=>w==='pull request'||w==='mcp registry').flatMap(forms)
+   .map(w=>'\\b'+w.replace(' ','\\s+')+'\\b');
+  return text.split(new RegExp('('+[...multi,"[a-z]+(?:[-’'][a-z]+)*"].join('|')+')','gi'));
+ }
+ const has=(s,w)=>splitTerms(s,[w]).some(t=>forms(w).includes(norm(t)));
  const key=r=>norm(r.caption);
  const byId=id=>rows.find(r=>r.uid===id);
- const wordNamed=w=>rows.find(r=>r.kind==='word'&&key(r)===w);
+ const wordNamed=w=>rows.find(r=>GitHubLesson.graphTerm(r)&&key(r)===w);
  function groups(r){
   const w=key(r),other=rows.filter(v=>v.uid!==r.uid);
-  const words=other.filter(v=>v.kind==='word'&&key(v)!==w);
+  const words=other.filter(v=>GitHubLesson.graphTerm(v)&&key(v)!==w);
   const linked=sets=>words.filter(v=>sets.some(set=>{const list=set.split(' ');return list.includes(w)&&list.includes(key(v))}));
   const combos=other.filter(v=>v.kind==='phrase'&&has(v.caption,w));
   for(const [a,b,caption,translation] of phrases){
@@ -49,7 +55,7 @@ function initRelations(show){
   const examples=other.filter(v=>v.kind==='sentence'&&has(v.caption,w));
   // A bilingual example saved inside a word opens its source entry, without a new sky dot.
   for(const row of rows){
-   if(row.kind!=='word'||!row.usage)continue;
+   if(!GitHubLesson.graphTerm(row)||!row.usage)continue;
    const [caption,translation,extra]=row.usage.trim().split(/\r?\n/);
    if(extra!==undefined||!translation||!/[.!?]$/.test(caption)||!/[\u3400-\u9fff]/.test(translation))continue;
    if(has(caption,w)&&!examples.some(e=>key(e)===norm(caption)))examples.push({uid:row.uid,caption,translation});
@@ -59,7 +65,7 @@ function initRelations(show){
    if(members.length)hubs.push({caption,translation:members.length+' 个相关词',members});
   }
   for(const [name,set] of topics){
-   const parts=set.split(' ');
+   const parts=Array.isArray(set)?set:set.split(' ');
    if(parts.includes(w))addHub(name,words.filter(v=>parts.includes(key(v))));
   }
   for(const tag of r.tags||[])addHub('#'+tag,words.filter(v=>v.tags?.includes(tag)));
@@ -75,11 +81,11 @@ function initRelations(show){
  function highlight(n,s,words){
   n.replaceChildren();
   const all=new Set(words.flatMap(forms));
-  for(const part of s.split(/([a-z]+(?:[-’'][a-z]+)*)/gi))
+  for(const part of splitTerms(s,words))
    n.append(all.has(norm(part))?el('mark',part):document.createTextNode(part));
  }
  let rows=[],current=null,mode=0,page=0,topic=null,story=null,started=false;
- const reader=initStory({forms,norm,wordNamed,node,activate});
+ const reader=initStory({forms,norm,wordNamed,node,activate,splitTerms});
  function close(){
   reader.leave();glass.reset();
   current=story=topic=null;panel.hidden=true;room.classList.remove('reading');
@@ -108,7 +114,7 @@ function initRelations(show){
   }
   if(!current)return;
   current=byId(current.uid);
-  if(!current||current.kind!=='word'){close();return}
+  if(!current||!GitHubLesson.graphTerm(current)){close();return}
   if(story&&story.words.some(w=>!wordNamed(w)))story=null;
   render();
  }
@@ -241,7 +247,7 @@ function initRelations(show){
     node(pos,r,examples?'example':i<2?'above':'below',()=>{
      if(r.members){topic=r.caption;page=0;render();return}
      const record=byId(r.uid);
-     if(record.kind==='word'&&!examples)activate(record);else show(record.uid);
+     if(GitHubLesson.graphTerm(record)&&!examples&&(mode!==3||record.kind==='word'))activate(record);else show(record.uid);
     });
    });
   }
@@ -271,7 +277,7 @@ function initRelations(show){
  }
  function choices(){
   const selected=$('chosen'),options=$('choices');selected.replaceChildren();options.replaceChildren();
-  const list=[...new Set(rows.filter(r=>r.kind==='word').map(key))].filter(w=>!chosen.includes(w)&&w.includes(norm(search.value))).slice(0,12);
+  const list=[...new Set(rows.filter(GitHubLesson.graphTerm).map(key))].filter(w=>!chosen.includes(w)&&w.includes(norm(search.value))).slice(0,12);
   for(const w of [...chosen,...list]){
    const checked=chosen.includes(w),b=el('button',checked?w+' ×':'+ '+w);
    b.disabled=!checked&&chosen.length>=5;

@@ -1,5 +1,5 @@
 'use strict';
-function initStory({forms,norm,wordNamed,node,activate}){
+function initStory({forms,norm,wordNamed,node,activate,splitTerms}){
  const card=$('storyCard'),map=$('mapArea'),labels=$('labels'),svg=$('threads');
  const passage=$('passage'),en=$('storyEn'),zh=$('storyZh'),fold=$('foldStory');
  const quiz=$('testDialog'),next=$('nextQuestion'),answers=$('answers');
@@ -9,9 +9,10 @@ function initStory({forms,norm,wordNamed,node,activate}){
  const hub=[50,47];
  let item,pinned,spoken,hover,active,flight,collapsed=false,bilingual=true,gloss=true;
  let links=[],nodes=[],tokens=[],positions=[];
- const player=Listening.init(word=>{
+ const player=Listening.init((word,offset)=>{
   if(!item)return;
-  const index=word?lookup(word):-1;
+  const index=offset===undefined?(word?lookup(word):-1):
+   tokens.find(t=>offset>=t.start&&offset<t.start+t.text.length)?.i??-1;
   if(index===spoken)return;
   spoken=index;paint();
  });
@@ -67,7 +68,10 @@ function initStory({forms,norm,wordNamed,node,activate}){
   bind(b,i);return b;
  }
  function fill(){
-  tokens=item.en.split(/([a-z]+(?:[-’'][a-z]+)*)/gi).map(text=>({text,i:lookup(text)}));
+  let start=0;
+  tokens=splitTerms(item.en,item.words).map(text=>{
+   const token={text,start,i:lookup(text)};start+=text.length;return token;
+  });
   en.replaceChildren(...tokens.map(({text,i})=>i<0?text:wordButton(text,i)));
   zh.replaceChildren();
   // Only link unambiguous translations. Do not infer Chinese word boundaries by position.

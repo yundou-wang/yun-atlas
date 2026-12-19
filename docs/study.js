@@ -85,7 +85,7 @@ function initStudy(read,show){
  const clockHeader=document.querySelector('header');
  initStudyLight();
  const back=$('returnLake'),pages=$('wordPages'),status=$('studyStatus');
- let words=[],page=0,generation=0,opened=false;
+ let words=[],library=[],page=0,generation=0,opened=false;
  const graph=initRelations(show);
  function layout(){
   if(!opened)return;
@@ -105,11 +105,12 @@ function initStudy(read,show){
    const [x,y]=cells[i];
    b.className='studyDot'+(entry?'':' first');
    b.dataset.uid=entry?.uid||'new';
-   if(entry?.kind!=='word')b.setAttribute('aria-haspopup','dialog');
+   const graphEntry=entry&&GitHubLesson.graphTerm(entry);
+   if(!graphEntry)b.setAttribute('aria-haspopup','dialog');
    tag.textContent=entry?.caption||'添加第一个单词';
    b.append(tag);
    b.style.left=x*100+'%';b.style.top=y*100+'%';b.style.setProperty('--delay',-(i%17)*.73+'s');
-   b.onclick=()=>entry?.kind==='word'?graph.select(entry):show(entry?.uid||'new');
+   b.onclick=()=>graphEntry?graph.select(entry):show(entry?.uid||'new');
    b.onfocus=b.onpointerenter=()=>{
     tag.style.removeProperty('--shift');
     const rect=tag.getBoundingClientRect();
@@ -117,7 +118,7 @@ function initStudy(read,show){
    };
    fragment.append(b);
   });
-  field.replaceChildren(fragment);graph.update(words);
+  field.replaceChildren(fragment);graph.update(library);
   if(old)Array.from(field.children).find(b=>b.dataset.uid===old)?.focus({preventScroll:true});
  }
  // Spread the first entries across open sky and water, then fill free cells without overlap.
@@ -144,7 +145,7 @@ function initStudy(read,show){
   try{
    const next=await read();
    if(ticket!==generation)return;
-   words=next;layout();
+   library=next;words=next.filter(GitHubLesson.isDot);layout();
   }catch{
    if(ticket!==generation)return;
    status.textContent='暂时无法读取英语记录，请检查浏览器存储权限。';status.hidden=false;
@@ -169,7 +170,7 @@ function initStudy(read,show){
   if(enter){
    room.focus({preventScroll:true});page=0;refresh();
   }else{
-   graph.close();generation++;words=[];field.replaceChildren();pages.hidden=status.hidden=true;
+   graph.close();generation++;words=[];library=[];field.replaceChildren();pages.hidden=status.hidden=true;
    $('englishPoint').focus({preventScroll:true});
   }
  }
