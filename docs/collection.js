@@ -8,6 +8,7 @@
  const isEnglish=r=>langTypes.includes(r.kind);
  let database,session=0,controller,busy=false;
  let records=[],urls=[],tags=[],file,editing,detailOrigin;
+ let refreshPending=false,refreshId=0;
  let page='browse',english=false,filter='all',kind='image';
  function el(tag,text='',cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;return n}
  function btn(text,action,cls=''){
@@ -88,7 +89,37 @@
    if(!v&&b.dataset.busy){b.disabled=false;delete b.dataset.busy}
   });
   if(!v&&page==='edit')album.refresh();
+  if(!v&&refreshPending)refreshLibrary();
  }
+ // Re-read committed rows on notifications, including in manual/offline mode.
+ // Never replace a live editor, its draft, or an open photo viewer.
+ async function refreshLibrary(){
+  refreshPending=false;
+  if(!lib.open)return;
+  if(busy){refreshPending=true;return}
+  const active=session,id=++refreshId;
+  try{
+   const data=await transact();
+   if(active!==session||id!==refreshId||!lib.open)return;
+   if(busy){refreshPending=true;return}
+   const changed=data.length!==records.length||data.some((row,i)=>{
+    const old=records[i];
+    return ['id','uid','revision','liked','mastered','related'].some(k=>old[k]!==row[k]);
+   });
+   if(changed)records=data;
+   if(page==='manage')Album.usage(data);
+   if(page==='browse'&&changed){
+    const position=$('items').scrollTop;
+    render();
+    $('items').scrollTop=position;
+   }
+  }catch{
+   if(active===session&&id===refreshId&&lib.open)error('无法刷新本机记录，请重新打开收藏。');
+  }
+ }
+ addEventListener('focus',refreshLibrary);
+ addEventListener('pageshow',e=>{if(e.persisted)refreshLibrary()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLibrary()});
  async function run(fn){
   if(busy)return;
   const active=session;
@@ -123,7 +154,12 @@
     const row=rows.find(x=>x.uid===item.uid);if(!row)throw Error('记录已删除，请重新打开空间。');
     row[field]=!row[field];store.put(row);return row[field];
    });
-   if(alive()){item[field]=value;done(value)}
+   if(alive()){
+    item[field]=value;
+    const current=records.find(r=>r.uid===item.uid);
+    if(current)current[field]=value;
+    done(value);
+   }
   });
  }
  function showDetail(item,origin){
@@ -155,8 +191,11 @@
    if(!confirm('确定删除这条记录？已导出的备份不受影响。'))return;
    run(async alive=>{
     await transact((store,rows)=>{
+     const current=rows.find(r=>r.uid===item.uid);
+     if(!current||current.id!==item.id||current.revision!==item.revision)
+      throw Error('这条记录已在其他页面更改或删除，未执行删除。请返回列表重新查看。');
      store.delete(item.id);
-     for(const r of rows)if(r.related===item.uid){r.related='';store.put(r)}
+     for(const r of rows)if(r.related===item.uid){r.related='';r.revision=crypto.randomUUID();store.put(r)}
     });
     const data=await transact();if(alive()){records=data;finishDetail()}
    });
@@ -397,6 +436,35 @@
   b.insertAdjacentHTML('afterbegin',path(English.voice));b.onclick=()=>English.speak(f.caption.value,b.dataset.lang);
  }
  $('analyze').onclick=()=>English.analyze(form,kind);
+ // The edit snapshot stays independent of the list refreshed by other tabs.
+ // Merge only fields actually edited here, inside the same IndexedDB write.
+ function mergeEdit(base,draft,current){
+  if(!current||current.id!==base.id||current.kind!==base.kind)
+   throw Error('原记录已被删除或替换，未保存。当前草稿已保留，请先复制需要的内容。');
+  const merged={...current,revision:crypto.randomUUID()};
+  const fields={caption:'标题',link:'链接',tags:'标签',memo:'笔记',category:'文件分类',
+   prompt:'提示词',model:'模型',translation:'中文释义',usage:'用法',phrases:'重点表达',related:'关联收藏'};
+  const conflict=name=>{throw Error('其他页面也修改了「'+name+'」，未覆盖最新记录。草稿仍在，请复制改动后返回列表重新编辑。')};
+  for(const [key,name] of Object.entries(fields)){
+   if(!(key in draft))continue;
+   const value=row=>JSON.stringify(row[key]??'');
+   if(value(draft)===value(base))continue;
+   if(value(current)!==value(base)&&value(current)!==value(draft))conflict(name);
+   merged[key]=draft[key];
+  }
+  // File references are stable between the editor and its base snapshot.
+  // Treat photos, order, cover and thumbnails as a single unit.
+  const photos=Vault.photos(draft),originals=Vault.photos(base);
+  const mediaChanged=draft.attachment!==base.attachment||photos.length!==originals.length||
+   photos.some((blob,i)=>blob!==originals[i])||(draft.cover??0)!==(base.cover??0);
+  if(mediaChanged){
+   if(current.revision!==base.revision)conflict('记录或附件');
+   for(const k of ['attachment','fileName','image','photos','cover','thumbs']){
+    if(k in draft)merged[k]=draft[k];else delete merged[k];
+   }
+  }
+  return merged;
+ }
  form.onsubmit=e=>{
   e.preventDefault();commitTag();
   const caption=f.caption.value.trim(),link=(english?f.source:f.link).value.trim();
@@ -418,11 +486,10 @@
    if(item.thumbs?.some(t=>!t))await Album.rebuild(item);
    if(!alive())return;
    await transact((store,rows)=>{
-    if(previous){
-     const old=rows.find(r=>r.uid===item.uid);
-     if(!old)throw Error('记录已删除，请重新打开空间。');
-     store.put({...item,revision:crypto.randomUUID(),id:old.id,liked:old.liked,mastered:old.mastered});
-    }else store.add(item);
+    const next=previous?mergeEdit(previous,item,rows.find(r=>r.uid===item.uid)):item;
+    if(next.related&&next.related!==previous?.related&&!rows.some(r=>r.uid===next.related&&!isEnglish(r)))
+     throw Error('关联收藏已被删除，请重新选择或取消关联。');
+    if(previous)store.put(next);else store.add(next);
    });
    const data=await transact();if(!alive())return;
    records=data;resetForm();
@@ -446,7 +513,7 @@
   $('pushData').textContent=auto?'立即备份':'备份到私有库';
   $('saveNotice').textContent=auto?({ok:'已同步',busy:'同步中',error:'同步异常',pending:'待备份'}[state]||'本机已保存'):'保存在此浏览器';
  }
- const cloud=demo?null:createCloud(()=>transact(),drawCloud);
+ const cloud=demo?null:createCloud(()=>transact(),drawCloud,refreshLibrary);
  function manage(){
   panel('manage','数据管理');
   Album.usage(records);

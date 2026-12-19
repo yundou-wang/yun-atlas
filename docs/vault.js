@@ -165,6 +165,17 @@ const Vault=(()=>{
   await verify();
   const dir=root+'/contents/yun-space/',index=dir+'latest.json';
   const info=()=>api(index,{missing:true});
+  // Use the very same byte and SHA-256 checks for manual backup and restore.
+  async function verifiedAsset(hash,size,message){
+   const file=await api(dir+'assets/'+hash+'.bin',{raw:true});
+   const bytes=await file.arrayBuffer();
+   check(bytes.byteLength===size&&await digest(bytes)===hash,message);
+   return bytes;
+  }
+  async function uploadAsset(path,blob){
+   await verify();
+   await api(path,{put:{message:'Store attachment',content:await base64(blob)}});
+  }
   await api(root+'/contents');
   return {
    name:initial.full_name,id:initial.id,
@@ -177,9 +188,7 @@ const Vault=(()=>{
     const files=validateMeta(meta);
     for(const [hash,size] of files){
      progress('校验附件 '+(blobs.size+1)+' / '+files.size);
-     const b=await api(dir+'assets/'+hash+'.bin',{raw:true});
-     const bytes=await b.arrayBuffer();
-     check(bytes.byteLength===size&&await digest(bytes)===hash,'云端附件校验失败，未导入。');
+     const bytes=await verifiedAsset(hash,size,'云端附件校验失败，未导入。');
      blobs.set(hash,new Blob([bytes]));
     }
     return {meta,blobs};
@@ -220,8 +229,8 @@ const Vault=(()=>{
       continue;
      }
      progress('上传附件 '+i+' / '+blobs.size);
-     await verify();
-     await api(path,{put:{message:'Store attachment',content:await base64(b)}});
+     await uploadAsset(path,b);
+     await verifiedAsset(hash,b.size,'上传后附件校验失败，未更新备份清单。');
     }
     await verify();
     if((await info())?.sha!==prev?.sha)conflict();
@@ -240,11 +249,11 @@ const Vault=(()=>{
      (prev?'将更新最新备份，不会自动合并另一台设备的数据。请确认已先导入需要保留的内容。':'')+'提交历史会保留旧内容。继续吗？'))return false;
     let i=0;
     for(const [hash,b] of blobs){
-     progress('备份附件 '+(++i)+' / '+blobs.size);
+     progress('备份并校验附件 '+(++i)+' / '+blobs.size);
      const path=dir+'assets/'+hash+'.bin';
      const existing=await api(path,{missing:true});
-     if(existing){check(existing.size===b.size,'云端存在异常附件，备份已停止。');continue}
-     await api(path,{put:{message:'Store attachment',content:await base64(b)}});
+     if(!existing)await uploadAsset(path,b);
+     await verifiedAsset(hash,b.size,'云端附件与本地不符，备份已停止。未更新备份清单，请保留本地原件。');
     }
     await verify();
     const result=await api(index,{put:{message:'Save collection snapshot',content:await base64(manifest),sha:prev?.sha}});

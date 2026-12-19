@@ -1,7 +1,7 @@
 'use strict';
 // A browser profile gets its own non-exportable key. Trust is scoped to this
 // origin, not to a URL path. No credentials are included in collection exports.
-function createCloud(readRows,render){
+function createCloud(readRows,render,onLibraryChange){
  const key='yun-atlas/cloud-v1',bus=typeof BroadcastChannel==='function'?new BroadcastChannel(key):null;
  let dbPromise,remote,abort,profile,timer,attempt=0,revision=0,epoch=0,running=false,queued=false;
  let label='尚未连接',state='off',last=0;
@@ -156,7 +156,10 @@ function createCloud(readRows,render){
  }
  if(bus)bus.onmessage=e=>{
   if(e.data==='settings')restore();
-  if(e.data==='change'&&profile){revision++;schedule(2600)}
+  if(e.data==='change'){
+   if(profile){revision++;schedule(2600)}
+   onLibraryChange();
+  }
  };
  addEventListener('online',()=>schedule(100));
  addEventListener('offline',()=>schedule());
