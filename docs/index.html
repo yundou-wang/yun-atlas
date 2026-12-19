@@ -8,11 +8,11 @@
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="image" href="assets/collection-shirt.jpg">
 <link rel="stylesheet" href="lake.css?v=study09">
-<link rel="stylesheet" href="collection.css?v=words01">
+<link rel="stylesheet" href="collection.css?v=album20">
 <link rel="stylesheet" href="study.css?v=light01">
 <script defer src="suncalc.js"></script>
 <script defer src="lake.js?v=light01"></script>
-<script defer src="vault.js?v=space05"></script>
+<script defer src="vault.js?v=album20"></script>
 <script defer src="demo.js?v=words01"></script>
 <script defer src="listening.js?v=story07"></script>
 <script defer src="english.js?v=cet07"></script>
@@ -21,7 +21,8 @@
 <script defer src="relations.js?v=story07"></script>
 <script defer src="study.js?v=story07"></script>
 <script defer src="words.js?v=words01"></script>
-<script defer src="collection.js?v=words01"></script>
+<script defer src="album.js?v=album20"></script>
+<script defer src="collection.js?v=album20"></script>
 <link rel="stylesheet" href="relations.css?v=day05">
 <link rel="stylesheet" href="story.css?v=story07">
 </head>
@@ -218,12 +219,22 @@
   <form id="edit" hidden>
    <div class="segments" id="types" role="group" aria-label="内容类型"></div>
    <div id="files">
+    <section id="album" hidden aria-label="整理图片">
+     <div class="row"><b id="photoCount" aria-live="polite"></b><button type="button" id="appendPhoto">＋ 添加图片</button></div>
+     <div id="photoStrip" aria-label="选择或拖动图片排序"></div>
+     <div id="photoTools">
+      <button type="button" id="earlier" aria-label="前移一张">←</button>
+      <button type="button" id="later" aria-label="后移一张">→</button>
+      <button type="button" id="setCover">设为封面</button>
+      <button type="button" id="discard">移除</button>
+     </div>
+    </section>
     <button id="drop" type="button">
      <svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>
      <strong></strong><small></small>
     </button>
     <input id="photo" type="file" hidden>
-    <div id="picked" hidden><img alt="已选图片" hidden><span></span><button type="button" id="removePhoto">移除</button></div>
+    <div id="picked" hidden><span></span><button type="button" id="removePhoto">移除</button></div>
    </div>
    <div id="titleLine"><label for="caption">标题</label><div id="sounds" hidden><button type="button" data-lang="en-GB">英音</button><button type="button" data-lang="en-US">美音</button></div><button id="analyze" type="button" hidden><svg viewBox="0 0 24 24"><path d="M10 3Q11 11 19 12 11 13 10 21 9 13 1 12 9 11 10 3ZM19 1v6m-3-3h6M20 17v5m-2.5-2.5h5"/></svg>AI 解析</button></div>
    <input id="caption" name="caption" maxlength="2000" required autocomplete="off">
@@ -245,7 +256,8 @@
   </form>
   <section id="detail" hidden></section>
   <section id="manage" hidden>
-   <div class="statusbox"><b id="totals"></b><p>收藏保存在当前浏览器，清除网站数据会删除本地记录。请定期备份。</p></div>
+   <div class="statusbox"><b id="totals"></b><p id="assetSize"></p>
+    <div id="storage"><meter min="0" max="1" value="0" aria-label="本站存储使用比例" hidden></meter><p id="quota" role="status"></p></div><p>收藏保存在当前浏览器，清除网站数据会删除本地记录。请定期备份。</p></div>
    <h3>GitHub 私有仓库</h3>
    <div class="row"><div><b>手动云备份</b><p id="connected">尚未连接</p></div><button id="connect" class="solid">连接 GitHub</button></div>
    <div class="tools" id="remoteOps" hidden><button id="pushData">备份到私有库</button><button id="pullData">从私有库导入</button></div>
@@ -274,6 +286,11 @@
    <div id="actions" hidden><button id="cancel">取消</button><button id="save" class="solid" form="edit">保存收藏</button></div>
   </div>
  </div>
+</dialog>
+<dialog id="viewer" aria-label="查看原图">
+ <div class="row"><span id="viewIndex" aria-live="polite"></span><button id="downloadPhoto">下载原图</button><button class="close" aria-label="关闭原图">×</button></div>
+ <img id="original" alt="" draggable="false">
+ <button id="prevPhoto" aria-label="上一张">‹</button><button id="nextPhoto" aria-label="下一张">›</button>
 </dialog>
 <noscript>请开启 JavaScript 查看湖畔主页。</noscript>
 </body></html>

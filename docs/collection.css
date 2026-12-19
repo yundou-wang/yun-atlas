@@ -277,3 +277,53 @@ body:has(#library[open]) #portals{visibility:hidden}
 #library #syncWords svg{width:15px}
 #library #syncWords:not([hidden])+#manager{margin-left:5px}
 @media(max-width:445px){#library .endrow:has(#syncWords:not([hidden])) .notice{flex-basis:100%}#library #syncWords{margin-left:0}}
+
+/* Collection photo strip and original viewer */
+#files.hover :is(#album,#drop){outline:2px solid white;outline-offset:2px}
+#album{border:1px solid #ffffff42;border-radius:18px;background:var(--slot);padding:7px 11px 9px}
+#album .row{padding:0 3px}
+#photoCount{font-size:12px;font-variant-numeric:tabular-nums;font-weight:500}
+#library #appendPhoto{height:29px;font-size:12px}
+#photoStrip{display:flex;gap:7px;position:relative;overflow-x:auto;padding:4px 3px 6px;scrollbar-width:thin;scrollbar-color:#fffa transparent;overscroll-behavior-x:contain}
+#library #photoStrip button{flex:none;position:relative;cursor:grab;border-radius:11px;width:68px;height:68px;overflow:hidden;background:#10213b55;user-select:none;border:1px solid #ffffff4a}
+#photoStrip img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+#photoStrip .cover:after,.albumCount{position:absolute;pointer-events:none;border-radius:12px;background:#09172bc9;padding:2px 7px;font-size:11px;letter-spacing:0;line-height:1.45;color:#fff;backdrop-filter:blur(7px)}
+#photoStrip .cover:after{content:"封面";left:4px;bottom:4px}
+.albumCount{top:6px;left:6px}
+#library #photoStrip button:is([aria-pressed=true],.target){outline:2px solid white;outline-offset:1px}
+#library #photoStrip .moving{opacity:.5;cursor:grabbing}
+#library #photoStrip button.target{outline-color:#ffdda1}
+#photoTools,.galleryBar{display:flex;align-items:center;gap:7px}
+#library #photoTools button,#library #detail .galleryBar button{margin:0;border:1px solid #ffffff4a;border-radius:20px;height:31px;min-width:35px;padding:0 10px;font-size:12px;background:var(--fill)}
+#library #photoTools :is(#earlier,#later),#library #detail .galleryBar button:not(:last-child){font-size:18px}
+#library #photoTools button:disabled,#library #appendPhoto:disabled{cursor:default;opacity:.53}
+#library #photoTools #setCover:disabled{opacity:1;background:#ffffff1c}
+#discard,.galleryBar button:last-child{margin-left:auto!important}
+#library #detail .gallery{margin:12px 0 16px}
+.galleryBar{margin-top:10px}
+.galleryBar small,#viewIndex{font-variant-numeric:tabular-nums;font-size:12px}
+#library #detail .gallery img,#original{display:block;background:#0b15243d;touch-action:pan-y pinch-zoom;user-select:none;object-fit:contain}
+#library #detail .gallery img{height:min(34dvh,300px)}
+#viewer{position:fixed;inset:0;margin:auto;width:100%;max-width:none;height:100dvh;max-height:none;padding:0;border-radius:0;border:0;background:#080e18f2;overflow:hidden}
+#viewer .row{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:5%;right:5%;gap:12px}
+#downloadPhoto{margin-left:auto;font-size:13px;padding:0 17px}
+#viewer button{border-radius:25px;border:1px solid #ffffff50;background:#40475770;backdrop-filter:blur(12px);min-width:44px}
+#viewer .close{margin:0;font-size:24px}
+#original{width:100%;height:100%;padding:calc(env(safe-area-inset-top) + 70px) 0 calc(env(safe-area-inset-bottom) + 12px)}
+#prevPhoto,#nextPhoto{position:absolute;top:50%;font:30px/1 Arial}
+#prevPhoto{left:2%}
+#nextPhoto{right:2%}
+#storage meter{display:block;width:100%;height:11px;margin-top:10px}
+#manage #quota{margin-bottom:10px}
+@media(max-width:730px){
+ #library #photoTools button,#library #detail .galleryBar button{min-height:36px;min-width:36px}
+ #original{padding-bottom:calc(env(safe-area-inset-bottom) + 78px)}
+ #prevPhoto,#nextPhoto{top:auto;bottom:calc(env(safe-area-inset-bottom) + 15px)}
+ #prevPhoto{left:calc(50% - 55px)}
+ #nextPhoto{right:calc(50% - 55px)}
+}
+@media(max-width:370px){
+ #album{padding-inline:7px}
+ #photoTools,.galleryBar{gap:4px}
+ #library #photoTools button,#library #detail .galleryBar button{padding-inline:8px}
+}

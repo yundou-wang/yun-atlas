@@ -1,12 +1,13 @@
 'use strict';
 {
  const lib=$('library'),pane=lib.querySelector('.pane'),form=$('edit'),f=form.elements;
+ const album=Album.editor();
  const detail=$('detail'),newtag=$('newtag'),drop=$('drop');
  const labels={image:'图片',link:'链接',file:'文件',memo:'笔记',ai:'AI 作品',word:'单词',phrase:'短语',sentence:'句子'};
  const mainTypes=['image','link','file','memo','ai'],langTypes=['word','phrase','sentence'];
  const isEnglish=r=>langTypes.includes(r.kind);
  let database,session=0,connection,controller,busy=false;
- let records=[],urls=[],tags=[],file,preview,editing,detailOrigin;
+ let records=[],urls=[],tags=[],file,editing,detailOrigin;
  let page='browse',english=false,filter='all',kind='image';
  function el(tag,text='',cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;return n}
  function btn(text,action,cls=''){
@@ -69,6 +70,7 @@
   });
  }
  function clear(){
+  if($('viewer').open)$('viewer').close();
   urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
   $('items').replaceChildren();detail.replaceChildren();
  }
@@ -82,6 +84,7 @@
    if(v&&!b.disabled){b.disabled=true;b.dataset.busy='1'}
    if(!v&&b.dataset.busy){b.disabled=false;delete b.dataset.busy}
   });
+  if(!v&&page==='edit')album.refresh();
  }
  async function run(fn){
   if(busy)return;
@@ -91,6 +94,7 @@
   catch(e){
    if(active!==session||!lib.open)return;
    message('');
+   if(e.name==='QuotaExceededError')return error('浏览器可用空间不足，请备份后释放空间再试。');
    error(e instanceof SyntaxError?'无法识别备份文件。':e instanceof TypeError?'操作失败，请检查网络或文件格式。':e instanceof DOMException?'浏览器未能完成操作，请检查存储权限及剩余空间。':e.message);
   }finally{if(active===session)setBusy(false)}
  }
@@ -128,7 +132,7 @@
    group.append(speech(item.caption,'en-GB','英音'),speech(item.caption,'en-US','美音'));
    detail.append(group);
   }
-  if(item.image)detail.append(picture(item.image));
+  if(Vault.photos(item).length)detail.append(Album.gallery(item,{el,btn,fileUrl,download}));
   if(item.attachment)detail.append(btn('下载 '+item.fileName,()=>download(item.attachment,item.fileName),'solid'));
   for(const [key,name] of [['translation','中文释义'],['phrases','重点表达'],['usage',item.kind==='sentence'?'语法与用法':'例句与用法'],['category','文件分类'],['model','模型'],['prompt','提示词'],['memo','笔记']]){
    if(item[key])detail.append(el('h4',name),el('p',item[key]));
@@ -164,7 +168,9 @@
    box.append(open,kindText,speech(item.caption));return box;
   }
   const type=item.kind==='file'?item.fileName.split('.').pop().toUpperCase():labels[item.kind];
-  const tile=item.image?picture(item.image):el('span',type,'tile '+item.kind);
+  const photos=Vault.photos(item),cover=item.cover||0;
+  const tile=photos.length?picture(item.thumbs?.[cover]||photos[cover]):el('span',type,'tile '+item.kind);
+  if(photos.length>1)box.append(el('small',photos.length+' 张','albumCount'));
   open.append(tile,document.createTextNode(item.caption));
   const like=btn('',()=>update(item,'liked',v=>like.setAttribute('aria-pressed',String(v))),'like');
   like.setAttribute('aria-label','喜欢 '+item.caption);
@@ -180,7 +186,7 @@
   const matching=records.filter(r=>{
    if(isEnglish(r)!==english)return false;
    if(filter==='review'){if(r.mastered)return false}
-   else if(filter!=='all'&&filter!==r.kind&&!(['image','link','memo'].includes(filter)&&r[filter]))return false;
+   else if(filter!=='all'&&filter!==r.kind&&!(filter==='image'?Vault.photos(r).length:['link','memo'].includes(filter)&&r[filter]))return false;
    return !key||[r.caption,r.memo,r.link,r.translation,r.phrases,r.usage,r.category,r.fileName,r.model,r.prompt,...r.tags].join(' ').toLowerCase().includes(key);
   });
   if(!matching.length){
@@ -263,8 +269,8 @@
   if(portals.matches(':hover')||portals.querySelector(':focus-visible'))checkLinks();
  };
  function resetForm(){
-  form.reset();editing=null;file=null;if(preview)URL.revokeObjectURL(preview);preview=null;
-  $('picked').querySelector('img').removeAttribute('src');tags=[];renderTags();
+  form.reset();editing=null;file=null;album.clear();
+  tags=[];renderTags();
  }
  $('add').onclick=()=>editor();
  $('back').onclick=$('cancel').onclick=()=>{
@@ -282,16 +288,17 @@
    for(const k of ['caption','link','memo','model','prompt','category','translation','usage','related','phrases'])
     f[k].value=item[k]||'';
    f.source.value=item.link||'';f.note.value=item.memo||'';
-   tags=[...item.tags];renderTags();file=item.image||item.attachment;
+   tags=[...item.tags];renderTags();file=item.attachment;
   }
   setType(item?.kind||(labels[filter]?filter:english?'word':'image'));
+  if(item&&Vault.photos(item).length)album.add(Vault.photos(item),item.thumbs,item.cover||0);
   if(innerWidth>730)f.caption.focus({preventScroll:true});
  }
  function setType(value){
   English.stop();
-  if(file&&((value==='file')!==(kind==='file')||!['file','ai','image'].includes(value))&&!editing){
+  if(!editing&&((file&&value!=='file')||(album.count&&!['image','ai'].includes(value)))){
    if(!confirm('切换后将移除当前附件，继续吗？'))return;
-   file=null;
+   file=null;album.clear();
   }
   form.scrollTop=0;kind=value;
   kinds($('types'),english?langTypes:mainTypes,kind,setType);
@@ -311,9 +318,10 @@
   $('save').textContent=editing?'保存更改':english||kind==='file'?'保存'+labels[kind]:'保存收藏';
   $('files').hidden=!['file','image','ai'].includes(kind);
   const doc=kind==='file';
+  $('photo').multiple=!doc;
   $('photo').accept=doc?'.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.md,.txt,.csv':Vault.images.join(',');
   drop.querySelector('strong').textContent=doc?'选择文件或拖到这里':'点击上传或拖入图片';
-  drop.querySelector('small').textContent=doc?'PDF、Word、PPT、Excel、Markdown、TXT、CSV · 20 MB 内':'也可以直接粘贴图片 · 20 MB 内';
+  drop.querySelector('small').textContent=doc?'PDF、Word、PPT、Excel、Markdown、TXT、CSV · 20 MB 内':'可多选或粘贴 · 最多 20 张 · 每张 20 MB 内';
   showFile();
  }
  function renderTags(){
@@ -337,33 +345,49 @@
  };
  newtag.onblur=commitTag;
  function showFile(){
-  const img=$('picked').querySelector('img'),name=$('picked').querySelector('span');
-  if(preview)URL.revokeObjectURL(preview);
-  preview=null;img.removeAttribute('src');img.hidden=true;name.textContent='';
-  drop.hidden=!!file;$('picked').hidden=!file;
-  if(!file)return;
-  if(kind==='file')name.textContent=file.name||editing?.fileName;
-  else{img.hidden=false;img.src=preview=URL.createObjectURL(file)}
+  $('picked').hidden=!file;drop.hidden=!!file||!!album.count;
+  $('picked').querySelector('span').textContent=file?.name||editing?.fileName||'';
  }
- function choose(next){
-  $('photo').value='';$('error').textContent='';
-  if(!next||busy)return;
-  if(next.size>Vault.limit||!next.size)return error('文件须非空且不超过 20 MB。');
-  if(kind==='file'){
-   if(!Vault.docs.test(next.name)||/[\\/\x00-\x1f]/.test(next.name))return error('请使用列表内的文档格式。');
-  }else if(!Vault.images.includes(next.type))return error('请使用 JPG、PNG、WebP 或 AVIF 图片。');
-  if(!f.caption.value.trim())f.caption.value=next.name.replace(/\.[^.]+$/,'');
-  file=next;showFile();
+ function choose(list){
+  const files=Array.from(list);
+  $('photo').value='';
+  if(!files.length||busy||page!=='edit'||$('files').hidden)return;
+  $('error').textContent='';
+  const doc=kind==='file';
+  if(doc&&files.length>1)return error('每条文件收藏只能添加一份文档。');
+  if(!doc&&album.count+files.length>Vault.maxPhotos)
+   return error('每条最多 20 张，还能添加 '+(Vault.maxPhotos-album.count)+' 张。本批未添加。');
+  for(const next of files){
+   if(next.size>Vault.limit||!next.size)return error(next.name+' 须非空且不超过 20 MB。本批未添加。');
+   if(doc){
+    if(!Vault.docs.test(next.name)||/[\\/\x00-\x1f]/.test(next.name))return error('请使用列表内的文档格式。');
+   }else if(!Vault.images.includes(next.type))return error('请使用 JPG、PNG、WebP 或 AVIF 图片。本批未添加。');
+  }
+  run(async alive=>{
+   if(doc){file=files[0];showFile()}
+   else{
+    const thumbs=[];
+    for(const next of files){
+     $('message').textContent='正在准备图片 '+(thumbs.length+1)+' / '+files.length;
+     try{thumbs.push(await Album.thumbnail(next))}
+     catch{throw Error('无法读取 '+next.name+'，本批未添加，请检查图片。')}
+     if(!alive())return;
+    }
+    message('');album.add(files,thumbs);
+   }
+   if(!f.caption.value.trim())f.caption.value=files[0].name.replace(/\.[^.]+$/,'');
+  });
  }
- drop.onclick=()=>$('photo').click();
- $('photo').onchange=()=>choose($('photo').files[0]);
- drop.ondragover=e=>{e.preventDefault();drop.classList.add('hover')};
- drop.ondragleave=()=>drop.classList.remove('hover');
- drop.ondrop=e=>{e.preventDefault();drop.ondragleave();choose(e.dataTransfer.files[0])};
+ drop.onclick=$('appendPhoto').onclick=()=>$('photo').click();
+ $('photo').onchange=()=>choose($('photo').files);
+ const zone=$('files');
+ zone.ondragover=e=>{e.preventDefault();zone.classList.add('hover')};
+ zone.ondragleave=()=>zone.classList.remove('hover');
+ zone.ondrop=e=>{e.preventDefault();zone.ondragleave();choose(e.dataTransfer.files)};
  $('removePhoto').onclick=()=>{file=null;showFile()};
  document.addEventListener('paste',e=>{
   if(lib.open&&page==='edit'&&!busy&&!$('files').hidden&&e.clipboardData?.files.length){
-   e.preventDefault();choose(e.clipboardData.files[0]);
+   e.preventDefault();choose(e.clipboardData.files);
   }
  });
  for(const b of $('sounds').children){
@@ -376,11 +400,11 @@
   if(!caption)return error('请填写标题或英文原文。');
   if(!Vault.linkOK(link))return error('请输入以 https:// 或 http:// 开头的网址。');
   if(kind==='file'&&!file)return error('请先添加文件。');
-  if(kind==='image'&&!file&&!editing)return error('请先添加图片，或切换到链接或笔记。');
+  if(kind==='image'&&!album.count)return error('请先添加图片，或切换到链接或笔记。');
   const item={uid:editing?.uid||crypto.randomUUID(),kind,caption,link,tags:[...tags],memo:(english?f.note:f.memo).value};
   if(kind==='file'){
    item.attachment=file;item.fileName=file.name||editing?.fileName;item.category=f.category.value;
-  }else if(file)item.image=file;
+  }else if(kind==='image'||kind==='ai')album.apply(item);
   if(kind==='ai'){item.model=f.model.value;item.prompt=f.prompt.value}
   if(english){
    item.translation=f.translation.value;item.usage=f.usage.value;item.related=f.related.value;
@@ -388,6 +412,8 @@
   }
   const previous=editing;
   run(async alive=>{
+   if(item.thumbs?.some(t=>!t))await Album.rebuild(item);
+   if(!alive())return;
    await transact((store,rows)=>{
     if(previous){
      const old=rows.find(r=>r.uid===item.uid);
@@ -403,7 +429,7 @@
  };
  function manage(){
   panel('manage','数据管理');
-  $('totals').textContent=records.length+' 条记录 · '+records.filter(r=>r.attachment||r.image).length+' 个附件';
+  Album.usage(records);
   $('connected').textContent=connection?'已连接 '+connection.name:'尚未连接';
   $('connect').textContent=connection?'断开连接':'连接 GitHub';
   $('remoteOps').hidden=!connection;
@@ -459,6 +485,10 @@
    const summary='新增 '+additions.length+' 条，重复 '+duplicate+' 条，冲突 '+conflict+' 条。重复和冲突项保留本机版本。';
    if(!additions.length)return message(summary);
    if(!confirm(summary+'\n'+additions.slice(0,4).map(x=>x.caption.slice(0,40)).join('\n')+'\n确认导入？'))return message('已取消，数据未更改。');
+   for(const row of additions){
+    await Album.rebuild(row);
+    if(!alive())return;
+   }
    const added=await transact((store,rows)=>{
     const existing=new Set(rows.map(r=>r.uid));
     const fresh=additions.filter(r=>!existing.has(r.uid));

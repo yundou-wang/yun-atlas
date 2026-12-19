@@ -7,7 +7,8 @@ const Vault=(()=>{
  const limit=20*1024*1024;
  const fields=['uid','kind','caption','link','memo','category','model','prompt','translation','phrases','usage','related','fileName'];
  const encoder=new TextEncoder();
- const version='yun-space-1';
+ const version='yun-space-1',albumVersion='yun-space-2',maxPhotos=20;
+ const photos=row=>row.photos??(row.image?[row.image]:[]);
  const check=(ok,msg='备份格式不正确或文件不完整。')=>{if(!ok)throw Error(msg)};
  function linkOK(s){
   if(!s)return true;
@@ -24,13 +25,20 @@ const Vault=(()=>{
   check(linkOK(out.link),'包含无效来源网址。');
   check(Array.isArray(item.tags)&&item.tags.length<=8&&item.tags.every(t=>typeof t==='string'&&t.length<=20));
   out.tags=[...item.tags];out.liked=!!item.liked;out.mastered=!!item.mastered;
-  if(item.asset){
-   const {hash,size,type}=item.asset;
-   check(/^[0-9a-f]{64}$/.test(hash)&&typeof hash==='string'&&Number.isInteger(size)&&size>=0&&size<=limit);
+  function asset(ref){
+   const {hash,size,type}=ref||{};
+   check(typeof hash==='string'&&/^[0-9a-f]{64}$/.test(hash)&&Number.isInteger(size)&&size>0&&size<=limit);
    if(out.kind==='file')check(out.fileName&&docs.test(out.fileName)&&!/[\\/\x00-\x1F]/.test(out.fileName)&&type==='application/octet-stream');
-   else check(images.includes(type)&&['image','ai'].includes(item.kind));
-   out.asset={hash,size,type};
-  }else check(item.kind!=='file','文档附件缺失。');
+   else check(images.includes(type)&&['image','ai'].includes(out.kind));
+   return {hash,size,type};
+  }
+  if(item.assets!==undefined){
+   check(!item.asset&&['image','ai'].includes(out.kind)&&Array.isArray(item.assets)&&item.assets.length>=2&&item.assets.length<=maxPhotos,'图片组无效。');
+   check(Number.isInteger(item.cover)&&item.cover>=0&&item.cover<item.assets.length,'封面位置无效。');
+   out.assets=item.assets.map(asset);
+   out.cover=item.cover;
+  }else if(item.asset)out.asset=asset(item.asset);
+  else check(item.kind!=='file','文档附件缺失。');
   return out;
  }
  async function sha(blob){
@@ -40,25 +48,26 @@ const Vault=(()=>{
  async function pack(rows){
   const blobs=new Map(),items=[];
   for(const row of rows){
-   const file=row.image||row.attachment;
-   let asset;
-   if(file){
+   const files=row.attachment?[row.attachment]:photos(row),refs=[];
+   for(const file of files){
     const hash=await sha(file);
     blobs.set(hash,file);
-    asset={hash,size:file.size,type:row.image?file.type:'application/octet-stream'};
+    refs.push({hash,size:file.size,type:row.attachment?'application/octet-stream':file.type});
    }
-   items.push(validate({...row,asset}));
+   items.push(validate({...row,asset:refs.length===1?refs[0]:undefined,assets:refs.length>1?refs:undefined}));
   }
-  return {meta:{version,created:new Date().toISOString(),items},blobs};
+  // A v1 reader must reject a multi-photo backup instead of silently losing images.
+  const format=items.some(row=>row.assets)?albumVersion:version;
+  return {meta:{version:format,created:new Date().toISOString(),items},blobs};
  }
  function validateMeta(m){
-  check(m?.version===version&&Array.isArray(m.items));
+  check([version,albumVersion].includes(m?.version)&&Array.isArray(m.items));
   const ids=new Set(),assets=new Map();
   m.items=m.items.map(validate);
   for(const row of m.items){
    check(!ids.has(row.uid));ids.add(row.uid);
-   if(row.asset){
-    const {hash,size}=row.asset;
+   check(!row.assets||m.version===albumVersion);
+   for(const {hash,size} of row.assets||(row.asset?[row.asset]:[])){
     check(!assets.has(hash)||assets.get(hash)===size);
     assets.set(hash,size);
    }
@@ -92,12 +101,14 @@ const Vault=(()=>{
     if(known.get(item.uid)===JSON.stringify(item))duplicate++;else conflict++;
     continue;
    }
-   const {asset,...row}=item;
-   if(asset){
-    const binary=incoming.blobs.get(asset.hash);
-    check(binary?.size===asset.size);
-    row[row.kind==='file'?'attachment':'image']=binary.slice(0,asset.size,asset.type);
+   const {asset,assets,...row}=item;
+   function original(ref){
+    const binary=incoming.blobs.get(ref.hash);
+    check(binary?.size===ref.size);
+    return binary.slice(0,ref.size,ref.type);
    }
+   if(assets)row.photos=assets.map(original);
+   else if(asset)row[row.kind==='file'?'attachment':'image']=original(asset);
    additions.push(row);
   }
   return {additions,duplicate,conflict};
@@ -172,5 +183,5 @@ const Vault=(()=>{
    }
   };
  }
- return {types,images,docs,limit,linkOK,pack,unpack,mergePlan,exportFile,connect};
+ return {types,images,docs,limit,maxPhotos,photos,linkOK,pack,unpack,mergePlan,exportFile,connect};
 })();
