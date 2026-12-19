@@ -13,14 +13,17 @@
 <script defer src="suncalc.js"></script>
 <script defer src="lake.js?v=light01"></script>
 <script defer src="vault.js?v=space05"></script>
-<script defer src="english.js?v=space05"></script>
 <script defer src="demo.js?v=words01"></script>
+<script defer src="listening.js?v=story07"></script>
+<script defer src="english.js?v=cet07"></script>
 <script defer src="relation-glass.js?v=lake07"></script>
-<script defer src="relations.js?v=day05"></script>
-<script defer src="study.js?v=day05b"></script>
+<script defer src="story.js?v=story07"></script>
+<script defer src="relations.js?v=story07"></script>
+<script defer src="study.js?v=story07"></script>
 <script defer src="words.js?v=words01"></script>
 <script defer src="collection.js?v=words01"></script>
 <link rel="stylesheet" href="relations.css?v=day05">
+<link rel="stylesheet" href="story.css?v=story07">
 </head>
 <body>
 <main>
@@ -121,7 +124,18 @@
   </div>
   <section id="storyCard" class="crystal" hidden>
    <div class="storyHead"><button id="exitStory">‹ 返回单词</button><span id="storySource"></span><button id="pickStory">换一组</button></div>
-   <p id="storyEn" lang="en"></p><p id="storyZh"></p>
+   <div id="passage"><p id="storyEn" lang="en"></p><p id="storyZh"></p></div>
+   <div id="readTools">
+    <div class="playPair">
+     <button id="readStory"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z"/></svg><span>朗读</span></button>
+     <button id="readPrefs" aria-label="朗读设置" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+    <button id="bilingual" aria-pressed="true">中英对照</button>
+    <button id="gloss">隐藏释义</button>
+    <button id="practice" aria-haspopup="dialog">记忆测试</button>
+    <button id="foldStory" aria-label="收起例句" aria-expanded="true" aria-controls="passage"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+   </div>
+   <div role="status" id="readStatus" hidden></div>
   </section>
  </section>
  <button id="returnLake" aria-label="返回湖畔"><i aria-hidden="true"></i><span>返回湖畔</span></button>
@@ -134,6 +148,24 @@
  </div>
  <p id="studyStatus" role="status" hidden></p>
 </section>
+<dialog id="voiceDialog" class="storyDialog" aria-labelledby="voiceTitle">
+ <div class="row"><h2 id="voiceTitle">朗读设置</h2><button class="close" aria-label="关闭">×</button></div>
+ <form id="voiceForm" method="dialog">
+  <label>听力节奏<select name="level"><option value="4">四级</option><option value="6">六级</option><option value="custom">自定义</option></select></label>
+  <label id="speedRow" hidden>语速<select name="rate"><option>0.75</option><option>0.9</option><option>1</option><option>1.25</option></select></label>
+  <label>口音<select name="accent"><option value="US">美式英语</option><option value="GB">英式英语</option></select></label>
+  <label>声音<select name="voice"><option value="F">女声</option><option value="M">男声</option><option value="both">男女交替</option></select></label>
+  <label>播放方式<select name="mode"><option value="once">单次</option><option value="loop">循环</option><option value="echo">跟读</option></select></label>
+  <label>同步高亮<input name="sync" type="checkbox"></label>
+  <p id="voiceHint"></p>
+  <button class="confirm">完成</button>
+ </form>
+</dialog>
+<dialog id="testDialog" class="storyDialog" aria-labelledby="testTitle">
+ <div class="row"><h2 id="testTitle">记忆测试</h2><button class="close" aria-label="退出测试">×</button></div>
+ <p id="question" lang="en"></p><div id="answers"></div>
+ <p id="feedback" role="status"></p><button id="nextQuestion" class="confirm">下一题</button>
+</dialog>
 <dialog id="compose" aria-labelledby="storyTitle">
  <div class="row"><h2 id="storyTitle">AI 串词记忆</h2><button class="close" aria-label="关闭">×</button></div>
  <div id="chosen"></div>

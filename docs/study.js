@@ -60,6 +60,10 @@ function initStudyLight(){
   const daylight=w[0]+w[1]+w[2];
   // The night-to-dawn blend starts darker than the sunset-to-blue blend.
   rail.classList.toggle('light-glass',daylight>=.57+.25*w[4]);
+  const card=$('storyCard');
+  card.classList.toggle('sunlit',rail.classList.contains('light-glass'));
+  card.style.setProperty('--lake',rgb([r,g,b]));
+  card.style.setProperty('--spot','rgb('+rgb(accentAt(glints,w))+')');
   const depth=clamp((daylight-.55)/.45);
   style.setProperty('--day-ink',rgb(accentAt(dayInk,w).map(value=>value*depth)));
  }
@@ -153,6 +157,7 @@ function initStudy(read,show){
   if(!enter&&demo){location.replace(location.pathname);return}
   if($('library').open)$('library').close();
   if($('panel').open)$('panel').close();
+  for(const id of ['voiceDialog','testDialog'])if($(id).open)$(id).close();
   if($('compose').open)$('compose').close();
   opened=enter;
   document.body.classList.toggle('in-study',enter);
@@ -179,7 +184,7 @@ function initStudy(read,show){
  $('wordPrev').onclick=()=>{page--;layout()};
  $('wordNext').onclick=()=>{page++;layout()};
  document.addEventListener('keydown',e=>{
-  if(opened&&e.key==='Escape'&&!e.repeat&&!$('library').open&&!$('panel').open&&!$('compose').open){e.preventDefault();if(!graph.dismiss())leave()}
+  if(opened&&e.key==='Escape'&&!e.repeat&&!document.querySelector('dialog[open]')){e.preventDefault();if(!graph.dismiss())leave()}
  });
  window.addEventListener('hashchange',route);
  window.addEventListener('popstate',route);

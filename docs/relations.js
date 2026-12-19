@@ -19,7 +19,7 @@ function initRelations(show){
  const inflections={strong:['stronger','strongest'],weak:['weaker','weakest'],direction:['directions'],resident:['residents'],sheet:['sheets'],conversation:['conversations'],create:['creates','created','creating'],strengthen:['strengthens','strengthened','strengthening'],tea:['teas'],coffee:['coffees']};
  const norm=s=>s.trim().toLowerCase().replaceAll('’',"'");
  const tokens=s=>norm(s).match(/[a-z]+(?:[-'][a-z]+)*/g)||[];
- const forms=s=>[s,...(inflections[s]||[])];
+ const forms=s=>[s,...(Object.hasOwn(inflections,s)?inflections[s]:[])];
  const has=(s,w)=>tokens(s).some(t=>forms(w).includes(t));
  const key=r=>norm(r.caption);
  const byId=id=>rows.find(r=>r.uid===id);
@@ -47,9 +47,9 @@ function initRelations(show){
   return [linked(families),linked(synonyms),linked(opposites),combos,examples,hubs];
  }
  const presets=[
-  {name:'社区服务中心',words:['conversation','resident','available','direction','sheet'],meanings:['交谈','居民','可获得的','路线','资料单'],
+  {name:'社区服务中心',english:'Community Center',clip:'community',zhWords:['交谈','居民','可以领取','路线','资料单'],words:['conversation','resident','available','direction','sheet'],meanings:['交谈','居民','可获得的','路线','资料单'],
    en:'During a conversation with a local resident, I learned that an information sheet with directions to the community center was available at the library.',
-   zh:'和一位当地居民交谈时，我得知图书馆有一张资料单，上面印着去社区中心的路线。'}
+   zh:'和一位当地居民交谈时，我得知在图书馆可以领取一张印有前往社区中心路线的资料单。'}
  ];
  const el=(tag,text,cls='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n};
  function highlight(n,s,words){
@@ -58,9 +58,10 @@ function initRelations(show){
   for(const part of s.split(/([a-z]+(?:[-’'][a-z]+)*)/gi))
    n.append(all.has(norm(part))?el('mark',part):document.createTextNode(part));
  }
- let rows=[],current=null,mode=0,page=0,topic=null,story=null,started=false,collapsed=false;
+ let rows=[],current=null,mode=0,page=0,topic=null,story=null,started=false;
+ const reader=initStory({forms,norm,wordNamed,node,activate});
  function close(){
-  glass.reset();
+  reader.leave();glass.reset();
   current=story=topic=null;panel.hidden=true;room.classList.remove('reading');
   for(const b of $('words').children)b.classList.remove('used');
   svg.replaceChildren();labels.replaceChildren();
@@ -115,7 +116,7 @@ function initRelations(show){
   }
   if(r.uid)b.dataset.uid=r.uid;
   b.title=r.caption+(r.translation?' · '+r.translation:'');b.onclick=click;
-  b.append(el('i',''),tag);labels.append(b);
+  b.append(el('i',''),tag);labels.append(b);return b;
  }
  function activate(r){
   const nodes=[...labels.children,...$('words').children];
@@ -172,23 +173,16 @@ function initRelations(show){
   room.classList.add('reading');panel.hidden=false;
   panel.classList.toggle('inStory',!!story);
   $('relationTools').hidden=!!story;$('storyCard').hidden=!story;
-  labels.replaceChildren();svg.replaceChildren();
+  if(!story){labels.replaceChildren();svg.replaceChildren()}
   const used=new Set([current.uid]);
   let focus;
   if(story){
    glass.reset();
    labels.classList.remove('examples');
-   const hub=[50,story.words.length===2?65:47];
-   focus=hub;
-   node(hub,{caption:story.name},'hub',()=>{collapsed=!collapsed;syncCard()});
-   const positions=slots(story.words.length);
-   story.words.forEach((w,i)=>{
-    const r=wordNamed(w);used.add(r.uid);stroke(hub,positions[i]);
-    node(positions[i],{...r,translation:story.meanings?.[i]||r.translation},(positions[i][1]<50?'above':'below'),()=>activate(r));
-   });
-   $('storySource').textContent=story.source+' · '+story.words.length+' 词';
-   highlight($('storyEn'),story.en,story.words);$('storyZh').textContent=story.zh;syncCard();
+   story.words.forEach(w=>used.add(wordNamed(w).uid));
+   focus=reader.open(story);
   }else{
+   reader.leave();
    const sets=groups(current);
    controls.forEach((b,i)=>{
     const count=sets[i].length;
@@ -232,16 +226,12 @@ function initRelations(show){
   shade.style.top=focus[1]+'%';
   for(const b of $('words').children)b.classList.toggle('used',used.has(b.dataset.uid));
  }
- function syncCard(){
-  $('storyCard').classList.toggle('folded',collapsed);
-  $('storyEn').hidden=$('storyZh').hidden=collapsed;
- }
  pages.firstElementChild.onclick=()=>{page--;render()};
  pages.lastElementChild.onclick=()=>{page++;render()};
  room.addEventListener('click',e=>{if(e.target===room)dismiss()});
  $('exitStory').onclick=dismiss;
  $('memory').onclick=()=>{
-  story=presetForWord();collapsed=false;
+  story=presetForWord();
   if(story)render();else compose();
  };
  $('pickStory').onclick=compose;
@@ -249,6 +239,7 @@ function initRelations(show){
  const inputs=[$('storyName'),$('storyText'),$('storyMeaning')];
  let chosen=[],job,generated='';
  function compose(){
+  reader.stop();
   chosen=story?[...story.words]:[key(current)];
   search.value='';generated='';inputs.forEach(n=>n.value='');
   hint.textContent='选 2 至 5 个词。本次场景仅供预览，不会改动收藏。';
@@ -311,7 +302,7 @@ function initRelations(show){
   if(missing.length){hint.textContent='请检查以下单词是否已收藏并出现在英文中：'+missing.join('、');return}
   if(!name||!zh){hint.textContent='请补充场景名称和中文译文。';return}
   story={name,en,zh,words:[...chosen],source:en===generated?'本机生成':'自选场景'};
-  dialog.close();collapsed=false;render();
+  dialog.close();render();
  };
  return {select:activate,update,close,dismiss};
 }

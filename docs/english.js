@@ -3,6 +3,11 @@ const English=(()=>{
  let running;
  const voice='M11 4 5 9H2v6h3l6 5ZM15 8q4 4 0 8m3-11q7 7 0 14';
  function speak(text,lang='en-US'){
+  $('error').textContent='';
+  Listening.stopWord();
+  if(!Listening.playWord(text,lang,()=>systemVoice(text,lang)))systemVoice(text,lang);
+ }
+ function systemVoice(text,lang){
   const synth=window.speechSynthesis;
   if(!synth||!text.trim())return $('error').textContent=synth?'请先填写英文。':'此浏览器不支持语音朗读。';
   $('error').textContent='';
@@ -16,6 +21,7 @@ const English=(()=>{
   synth.cancel();synth.speak(line);
  }
  function stop(){
+  Listening.stopWord();
   running?.abort();running=null;
   $('aiState').textContent='';$('analyze').disabled=false;
   window.speechSynthesis?.cancel();
