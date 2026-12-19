@@ -88,6 +88,8 @@ async function main(){
   await p.reload()
   await p.locator('#open').waitFor()
   assert.equal(await p.locator('#library').count(),0)
+  // A favicon request may still be in flight after the load event.
+  await ctx.unrouteAll({behavior:'wait'})
   for(const name of ['index.html','gate.js','dawn.png','vault.json'])assert.ok(served.has(name))
   assert.deepEqual(errors,[])
   console.log('PASS',live?'live':'local',mobile?'touch & #study':'desktop','bidirectional drag, reject, unlock, 10 backgrounds, 17 words, audio, return, collections, relock')
