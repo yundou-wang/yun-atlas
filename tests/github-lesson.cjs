@@ -1,6 +1,7 @@
 // Isolated Chromium session, all requests served from docs or blocked.
 const assert=require('node:assert/strict'), path=require('node:path')
 const {chromium}=require('playwright')
+const {visit,root}=require('./unlock.cjs')
 const base='http://localhost/yun-atlas/'
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-gpu']})
@@ -14,7 +15,7 @@ const base='http://localhost/yun-atlas/'
    if(!url.startsWith(base))return r.abort()
    const name=new URL(url).pathname.slice('/yun-atlas/'.length)||'index.html'
    if(!/^[\w./-]+$/.test(name)||name.includes('..'))return r.abort()
-   return r.fulfill({path:path.resolve('docs',name)})
+   return r.fulfill({path:path.resolve(root,name)})
   })
   const p=await ctx.newPage()
   const study=base+'#study'
@@ -36,7 +37,7 @@ const base='http://localhost/yun-atlas/'
    db.close()
    return rows
   })
-  await p.goto(study);await waitN(p,17)
+  await visit(p,study);await waitN(p,17)
   const data=await entries()
   assert.equal(data.filter(t=>t.kind==='word').length,17)
   assert.equal(data.filter(t=>t.kind==='phrase').length,12)
@@ -51,13 +52,15 @@ const base='http://localhost/yun-atlas/'
    const saved=await Vault.unpack(Vault.exportFile(pack))
    return [saved.meta.items.length,WordFile.build(data).words.filter(w=>w.part).length]
   },data),[29,17])
-  await p.reload();await waitN(p,17)
+  await visit(p);await waitN(p,17)
   console.log('PASS 12 GitHub dots + 5 originals, 29 records, reload, backup round trip, word export')
   const checks={issue:2,'pull request':0,repository:2,project:1,discussion:1,explore:1,feed:1,'MCP registry':0,Home:1,Codespaces:0,Copilot:0,Marketplace:0}
   const expected=[...Object.keys(checks),'available','resident','direction','sheet','conversation'].sort()
   const sky=()=>p.locator('.studyDot').allTextContents().then(t=>t.sort())
   assert.deepEqual(await sky(),expected)
   await click('#wordBook')
+  // openSpace loads IndexedDB asynchronously after displaying the dialog.
+  await p.locator('.entry').first().waitFor()
   assert.equal(await p.locator('.entry').count(),17)
   await click('#filters [data-kind=phrase]')
   assert.equal(await p.locator('.entry').count(),12)
@@ -88,7 +91,7 @@ const base='http://localhost/yun-atlas/'
   const action=text=>p.getByText(text,{exact:true}).click()
   await action('设为独立白点')
   await waitN(p,18)
-  await p.reload();await waitN(p,18)
+  await visit(p);await waitN(p,18)
   assert((await sky()).includes('raise an issue'))
   const pinned=await entries()
   assert(await p.evaluate(async rows=>{
@@ -96,7 +99,7 @@ const base='http://localhost/yun-atlas/'
    return saved.meta.items.find(r=>r.caption==='raise an issue').independent===true
   },pinned))
   await dot('raise an issue');await action('收起独立白点')
-  await waitN(p,17);await p.reload();await waitN(p,17)
+  await waitN(p,17);await visit(p);await waitN(p,17)
   assert.deepEqual(await sky(),expected)
   await dot('issue');await mode(3)
   assert.deepEqual((await labels()).sort(),['raise an issue','resolve an issue'])
@@ -134,10 +137,10 @@ const base='http://localhost/yun-atlas/'
   await esc()
   await dot('project');await click('#memory');await p.locator('#storyCard').waitFor()
   assert.equal(await p.locator('#storyEn button').count(),5)
-  await p.goto(base+'?demo=five#study');await waitN(p,5)
+  await visit(p,base+'?demo=five#study');await waitN(p,5)
   console.log('PASS phone layout, five-word demo isolated')
   // Recreate an older installation in the same isolated test origin.
-  await p.goto(base)
+  await visit(p,base)
   await p.evaluate(async()=>{
    localStorage.removeItem('yun.words.github.menu.v1')
    const db=await new Promise(resolve=>{
@@ -160,7 +163,7 @@ const base='http://localhost/yun-atlas/'
    db.close()
   })
   const other=await ctx.newPage()
-  await Promise.all([p.goto(study),other.goto(study)])
+  await Promise.all([visit(p,study),visit(other,study)])
   await waitN(p,16);await waitN(other,16)
   const updated=await entries()
   assert.equal(updated.length,28)
@@ -173,7 +176,7 @@ const base='http://localhost/yun-atlas/'
   await dot('MCP registry');await click('#labels .root')
   p.once('dialog',d=>d.accept())
   await p.getByText('删除',{exact:true}).click()
-  await waitN(p,15);await p.reload();await waitN(p,15)
+  await waitN(p,15);await visit(p);await waitN(p,15)
   await dot('feed');await click('#memory')
   await p.locator('#compose').waitFor()
   assert(!await p.isVisible('#storyCard'))

@@ -1,5 +1,6 @@
 // Run from the repository root with Playwright and Chromium. No live requests.
 const {chromium}=require('playwright'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto')
+const {visit,root}=require('./unlock.cjs')
 const base='http://localhost/yun-atlas/', files=new Map(), errors=[], puts=[]
 const repo='/repos/yundou-wang/yun-database', prefix=repo+'/contents/yun-space/', index=prefix+'latest.json'
 const git=b=>crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex')
@@ -18,7 +19,7 @@ let damageUpload=false
   if(req.url().startsWith(base)){
    const name=k.slice('/yun-atlas/'.length)||'index.html'
    if(!/^[\w./-]+$/.test(name)||name.includes('..'))return r.abort()
-   return r.fulfill({path:path.resolve('docs',name)})
+   return r.fulfill({path:path.resolve(root,name)})
   }
   if(url.origin!=='https://api.github.com')return r.abort()
   const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, PUT, OPTIONS','access-control-allow-headers':'authorization, content-type, accept'}
@@ -47,14 +48,25 @@ let damageUpload=false
  const open=async()=>{await click('#point');await click('#manager')}
  const auth=async()=>{await p.fill('#secret','github_pat_dummytest');await click('#authForm button')}
  const add=async name=>{await click('#add');await click('#types [data-kind=memo]');await p.fill('#caption',name);await click('#save');await p.locator('#browse').waitFor()}
+ const photo=async phase=>{
+   const src=await p.evaluate(phase=>window.lakeAssets['assets/'+phase+'.webp'],phase)
+   const buffer=Buffer.from(await p.evaluate(async src=>{
+    const img=new Image();img.src=src;await img.decode()
+    const canvas=document.createElement('canvas')
+    canvas.width=180;canvas.height=120
+    canvas.getContext('2d').drawImage(img,0,0,180,120)
+    return canvas.toDataURL('image/webp').split(',')[1]
+   },src),'base64')
+   return {name:phase+'.webp',mimeType:'image/webp',buffer}
+ }
  const manifest=()=>JSON.parse(files.get(index).blob)
  try{
-  await p.goto(base);await open()
+  await visit(p,base);await open()
   await click('#connect');await p.check('#autoCloud')
 
   await auth();await wait('#cloudTitle','已开启')
   await click('#back');await add('Shared');await click('#manager');await sync()
-  const tab=await ctx.newPage();await tab.goto(base);await tab.click('#point')
+  const tab=await ctx.newPage();await visit(tab,base);await tab.click('#point')
   await click('#back')
   for(const page of [p,tab]){
     await page.locator('.entry').first().click()
@@ -96,14 +108,14 @@ let damageUpload=false
   await sync()
   assert.equal(manifest().items.length,2)
   console.log('PASS other tab updates totals without reopening')
-  await click('#back');await click('#add');await p.setInputFiles('#photo',path.resolve('docs/assets/day.webp'))
+  await click('#back');await click('#add');await p.setInputFiles('#photo',await photo('day'))
   await p.fill('#caption','photo');await click('#save');await p.locator('#browse').waitFor()
   await click('#manager');await sync()
   await tab.locator('#totals').filter({hasText:'3 条记录 · 1 张图片'}).waitFor()
   assert.equal(await tab.innerText('#assetSize'),await p.innerText('#assetSize'))
   const key=[...files.keys()].find(x=>x.endsWith('.bin'))
   const original=files.get(key).blob,broken=Buffer.from(original);broken[0]^=1;save(key,broken)
-  await p.reload();await open();await wait('#cloudStatus','附件与本地不符')
+  await visit(p);await open();await wait('#cloudStatus','附件与本地不符')
   console.log('PASS auto mode blocks damaged file')
   await click('#connect');await wait('#connected','尚未连接')
   await tab.locator('#connected').filter({hasText:'尚未连接'}).waitFor()
@@ -143,7 +155,7 @@ let damageUpload=false
   }
   await tab.fill('#caption','photo with new file')
   await click('#discard')
-  await p.setInputFiles('#photo',path.resolve('docs/assets/sunset.webp'))
+  const sunset=await photo('sunset');await p.setInputFiles('#photo',sunset)
   await click('#save');await p.locator('#browse').waitFor()
   await tab.click('#save');await tab.locator('#browse').waitFor()
   await tab.click('#manager')
@@ -153,7 +165,7 @@ let damageUpload=false
   const savedPhoto=manifest().items.find(i=>i.kind==='image')
   assert.equal(savedPhoto.caption,'photo with new file')
   assert(files.get(prefix+'assets/'+savedPhoto.asset.hash+'.bin').blob.equals(
-   require('node:fs').readFileSync('docs/assets/sunset.webp')))
+   sunset.buffer))
   console.log('PASS stale delete blocked; simultaneous attachment and title edits kept')
   await click('#back');await click('#add');await click('#types [data-kind=file]')
   await p.setInputFiles('#photo',{name:'sample.txt',mimeType:'text/plain',buffer:Buffer.from('sample')})

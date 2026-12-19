@@ -1,306 +1,99 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#192635">
-<title>YUN · 湖畔</title>
-<link rel="icon" href="mark.svg">
-<link rel="preload" as="image" href="assets/collection-shirt.jpg">
-<link rel="stylesheet" href="lake.css?v=study09">
-<link rel="stylesheet" href="collection.css?v=cloud01">
-<link rel="stylesheet" href="study.css?v=light01">
-<script defer src="suncalc.js"></script>
-<script defer src="lake.js?v=light01"></script>
-<script defer src="vault.js?v=menu01"></script>
-<script defer src="demo.js?v=words01"></script>
-<script defer src="github-lesson.js?v=menu01"></script>
-<script defer src="listening.js?v=menu01"></script>
-<script defer src="english.js?v=cet07"></script>
-<script defer src="relation-glass.js?v=lake07"></script>
-<script defer src="story.js?v=menu01"></script>
-<script defer src="relations.js?v=menu01"></script>
-<script defer src="study.js?v=menu01"></script>
-<script defer src="words.js?v=git01"></script>
-<script defer src="album.js?v=album21"></script>
-<script defer src="cloud.js?v=cloud02"></script>
-<script defer src="collection.js?v=menu01"></script>
-<link rel="stylesheet" href="relations.css?v=git01">
-<link rel="stylesheet" href="story.css?v=story07">
-</head>
-<body>
-<main>
- <div id="scene" aria-hidden="true"><div id="photos"></div></div>
- <div class="edges"></div>
- <header>
-  <button id="settings" class="crystal" aria-haspopup="dialog" aria-label="时间和光线设置">
-   <span id="place"></span><time id="clock"></time>
-   <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-  </button>
- </header>
- <div id="portals">
-  <svg class="thread" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-   <path d="M0 100L100 0" vector-effect="non-scaling-stroke"/>
-  </svg>
-  <button class="portal" id="point" aria-haspopup="dialog" aria-controls="library"><span>我的收藏</span></button>
-  <button class="portal" id="englishPoint" aria-controls="study"><span>英语学习</span></button>
- </div>
- <footer>
-  <button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button>
- </footer>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' blob:; script-src 'self' blob:; media-src blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'"><link rel="icon" href="mark.svg"><title>晨光之钥 · 湖畔</title>
+<style>
+*{box-sizing:border-box}
+body{background:#241911;margin:0;display:grid;place-items:center;min-height:100dvh;font-family:"PingFang SC","Microsoft Yahei",sans-serif;color:#fff8e9}
+main{position:relative;overflow:hidden;isolation:isolate;width:min(100vw,177.777778dvh);aspect-ratio:16/9;container-type:inline-size;--p:0;--e:0;--a:0}
+main img,.shade,.light{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
+.shade{background:linear-gradient(90deg,#52290f50,#44231885 29%,#38191271 46%,transparent 56%);opacity:var(--p)}
+.light{background:repeating-linear-gradient(7deg,#37190868 0 1.2cqw,transparent 1.3cqw 1.7cqw,#37190868 1.8cqw 2.5cqw);filter:blur(.27cqw);mask-image:radial-gradient(ellipse 43% 62% at 14% 68%,#000,transparent);opacity:var(--p)}
+#rail{position:absolute;left:32.55%;top:55.56%;transform:translate(-50%,-50%);width:calc(19.4cqw + 6.08cqw * var(--e));height:calc(5.95cqw - 1.37cqw * var(--e));border-radius:20cqw;box-shadow:0 .26cqw .5cqw #33110830,0 .85cqw 1.6cqw #391b0740,0 1.7cqw 3cqw #54260724,inset 0 .08cqw .2cqw #fffc,inset 0 -.1cqw .28cqw #fff9;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline:none;backdrop-filter:blur(.81cqw) saturate(115%);isolation:isolate}
+#rail:focus-visible{outline:.1cqw solid ivory;outline-offset:.45cqw}
+#rail:active{cursor:grabbing}
+#rail:before,#rail:after,.core,.inner,.slats,.bead:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+#rail:before{background:radial-gradient(32% 18% at 21% 0%,#ffffffe3,transparent),radial-gradient(25% 19% at 80% 100%,#fff9ddc9,transparent),linear-gradient(154deg,#fffff987,#fff4da1c 32%,#fff0ce0a 60%,#fffbe836),rgba(71,37,20,calc(.06 + var(--p)*.52));z-index:-1}
+#rail:after{padding:.092cqw;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;background:linear-gradient(150deg,#ffffffe6,#fffbe7 16%,#fff8 30%,#fff4 48%,#ffedbd96 67%,#fff 87%,#fff7)}
+.core{opacity:calc(1 - var(--e));background:linear-gradient(175deg,#fffcf3,#e7ceab 66%,#fff3d1);z-index:-1}
+.inner{inset:.32cqw;overflow:hidden;background:linear-gradient(168deg,#a89c83,#fcf2d9 35%,#ffeca7 68%,#bd8554);box-shadow:inset 0 .25cqw .5cqw #37160563,0 .09cqw .07cqw #fff9}
+.slats{display:grid;grid-template-rows:repeat(8,1fr);border-radius:0;perspective:18cqw;background:rgba(94,48,22,calc(var(--p)*.76))}
+.slats i{display:block;height:100%;width:100%;background:linear-gradient(180deg,#fffaf2 0%,#f2dfba 38%,#ebc292 85%,#ffe8be);border-top:.06cqw solid #fff8;box-shadow:0 .04cqw .14cqw #45270370;transform:scaleY(calc(.19 + var(--p)*.81));filter:brightness(calc(1.04 - var(--p)*.22))}
+.inner:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#66340826,transparent 36%,#fff8 60%,transparent),linear-gradient(180deg,#8b502724,transparent 30%,#ffffec43 65%,#97592c28);box-shadow:inset 0 .19cqw .55cqw #71472952}
+.inner b{position:absolute;left:33%;width:1px;background:#6f452736;inset-block:0;box-shadow:.07cqw 0 #fff6}
+.inner b+b{left:67%}
+.bead{--s:calc(5.14cqw - var(--e)*1.78cqw);width:var(--s);height:var(--s);display:grid;place-items:center;position:absolute;top:50%;transform:translateY(-50%);left:calc(.405cqw + var(--p)*(100% - var(--s) - .81cqw) - var(--e)*.18cqw);background:radial-gradient(ellipse at 29% 16%,#fffefb 9%,#fff8ea 47%,#f1dbb3);box-shadow:inset .1cqw .1cqw .24cqw #fff, inset -.15cqw -.18cqw .23cqw #cc905b38,0 .15cqw .24cqw #69361133,0 .52cqw 1cqw #59290c38;border-radius:50%;color:#855027;z-index:2}
+.bead:before{inset:22%;opacity:calc(1 - var(--e));background:linear-gradient(157deg,#ede2cc,#fff9ed 78%);box-shadow:inset 0 .08cqw .15cqw #78553544,0 .075cqw .1cqw #fff}
+svg{position:absolute;stroke:currentColor;stroke-width:1.55;fill:none;stroke-linecap:round;stroke-linejoin:round;width:1.48cqw;height:1.48cqw}
+.sun{color:#b77c36;opacity:calc(1 - var(--e));transform:rotate(calc(var(--p)*104deg));width:1.32cqw;height:1.32cqw}
+.arr{opacity:var(--e)}
+.pass{opacity:var(--e);position:absolute;inset:0 4cqw 0 1.44cqw;display:flex;align-items:center;font-size:1.17cqw;letter-spacing:.09cqw;text-shadow:0 .06cqw .24cqw #4a220f70}
+.pass svg{position:static;filter:drop-shadow(0 .07cqw .12cqw #4a220f66)}
+.pass em{height:1.52cqw;width:.07cqw;background:linear-gradient(transparent,#fff9,transparent);margin-left:1.1cqw}
+.pass div{flex:1;display:flex;align-items:center;justify-content:center;gap:1.02cqw}
+.pass i{width:.58cqw;height:.58cqw;background:white;box-shadow:0 0 .46cqw #fff7c4;border-radius:50%}
+.pass span{height:1.12cqw;width:.09cqw;background:#ffefd6}
+#caption{position:absolute;top:calc(100% + .92cqw);width:100%;text-align:center;letter-spacing:.15cqw;font-size:.9cqw;font-weight:500;color:#fffaec;text-shadow:0 .07cqw .24cqw #462819,0 0 .5cqw #4e2f16;opacity:calc(1 - var(--p)*3)}
+#caption:after{content:"  ›";font-size:1.18cqw}
+#rail{-webkit-backdrop-filter:blur(.81cqw) saturate(115%);-webkit-tap-highlight-color:transparent}
+button,input{appearance:none;-webkit-appearance:none;background:none;color:inherit;outline:0;margin:0;border:none;padding:0;font:inherit}
+#open{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;touch-action:none;cursor:inherit;z-index:4}
+#open:focus-visible{outline:2px solid #fff9ed;outline-offset:.48cqw}
+#rail.active{cursor:default;touch-action:auto}
+#back{cursor:pointer;width:3cqw;margin:0 -.76cqw;height:100%;display:grid;place-items:center;position:relative}
+#back:focus-visible svg,#back:hover svg{filter:drop-shadow(0 0 .3cqw white)}
+.pass{pointer-events:none}
+.active .pass{pointer-events:auto}
+.active .bead{cursor:grab;touch-action:none;-webkit-touch-callout:none}
+.active .bead:active{cursor:grabbing}
+.bead svg{pointer-events:none}
+.active .arr{opacity:.74}
+#field{flex:1;min-width:0;position:relative;height:100%;display:grid;place-items:center;cursor:text;overflow:hidden}
+#sample{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:text;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+#message{width:100%;height:100%;pointer-events:none;gap:0;position:relative}
+#message b{font-weight:400}
+#message i{display:block;width:.60cqw;height:.60cqw;flex-shrink:0;margin-inline:var(--gap,.55cqw);background:radial-gradient(circle at 40% 34%,white 50%,#fff3d6);box-shadow:0 0 .36cqw #fff6dbaa,0 0 .8cqw #ffe9ad6e,0 .07cqw .09cqw #4c260c38;animation:pop .22s ease-out}
+#message i.selected{outline:.12cqw solid #fff9;outline-offset:.14cqw}
+#message span{display:block;width:0;height:0;opacity:0;flex:none;position:relative}
+#message span:before{content:"";position:absolute;top:-.65cqw;left:0;width:max(1px,.085cqw);height:1.30cqw;border-radius:.1cqw;background:#fffbe7;box-shadow:0 0 .25cqw #ffeec3}
+#message b+span:before{left:.38cqw}
+#field:focus-within span:not([hidden]){animation:blink 1.12s steps(1) infinite}
+@keyframes blink{0%,56%,100%{opacity:1}57%{opacity:0}}
+@keyframes pop{0%{opacity:.35;transform:scale(.5)}55%{opacity:1;transform:scale(1.22)}100%{transform:scale(1)}}
+@media(max-width:1000px){#rail{scale:1.4;transform-origin:0 0}#caption{font-size:1.12cqw}}
+@media(max-width:630px){#rail{scale:1.85;left:28%;transform-origin:0 0}#caption{font-size:1.3cqw}}
+@media(prefers-reduced-motion:reduce){#message i,#field:focus-within #message span{animation:none}#field:focus-within #message span:not([hidden]){opacity:1}}
+
+.active .bead{cursor:pointer}
+.active .bead:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.support{display:none;position:absolute;top:calc(55.56% + 3.35cqw);left:32.55%;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:clamp(13px,.94cqw,20px);text-shadow:0 1px 5px #432313,0 0 6px #4b250d}
+main:has(.active) .support{display:block}
+#notice:not(:empty){margin:0 auto 6px;padding:6px 15px;border-radius:30px;background:#48210dac}
+#recover{padding:7px 12px;cursor:pointer;font-weight:500;text-shadow:inherit}
+#recover:hover{text-decoration:underline}
+@media(max-width:1000px){.support{top:calc(55.56% + 4cqw)}}
+@media(max-width:630px){.support{top:calc(55.56% + 5cqw);left:28%}}
+
+@media(max-aspect-ratio: 1/1) {
+ body {display:block}
+ main {width:100vw;height:100dvh;aspect-ratio:auto;background:#241911;overflow:hidden}
+ main img {object-fit:cover;object-position:78% center}
+ .shade {background:linear-gradient(0deg,#321907b3,transparent 70%)}
+ #rail,.support {left:50%;top:70%}
+ #rail {scale:2.3}
+ .support {top:calc(70% + 50px)}
+ #caption {font-size:1.15cqw}
+}
+@media(max-aspect-ratio: 1/1) and (max-width:630px) {#rail{scale:3.25}}
+@media(max-aspect-ratio: 1/1) and (min-width:631px) {#rail{scale:2.3}.support{top:calc(70% + 7cqw)}}
+</style>
+<main><img src="dawn.png" alt=""><div class="shade"></div><div class="light"></div>
+<div id="rail" role="group" aria-label="晨光之钥 · 湖畔">
+<div class="core"><div class="inner"><div class="slats"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b></b><b></b></div></div>
+<button id="open" type="button" aria-label="向右滑动或点击，展开密码输入"></button><div class="pass"><button id="back" tabindex="-1" type="button" title="清空并收起（Esc）" aria-label="清空并收起"><svg viewBox="0 0 24 24"><path d="M6.8 10V7a5.2 5.2 0 0 1 10.4 0v3"/><rect x="4" y="10" width="16" height="12" rx="3.6"/><path d="M12 15v2.3"/></svg></button><em></em>
+<label id="field">
+  <div id="message" aria-hidden="true"><b>输入密码</b><span></span></div>
+  <input id="sample" type="password" autocomplete="current-password" inputmode="text" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="访问密码" disabled>
+</label></div>
+<div class="bead" title="点击验证，向左拖动收起" role="button" tabindex="-1" aria-label="验证密码"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2.7M12 20.3V23M1 12h2.7M20.3 12H23M4.25 4.25l1.9 1.9M17.85 17.85l1.9 1.9M4.25 19.75l1.9-1.9M17.85 6.15l1.9-1.9"/></svg><svg class="arr" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></div><div id="caption">滑动输入密码</div>
+</div><div class="support"><div id="notice" role="status"></div><button id="recover" type="button">忘记密码？</button></div>
 </main>
-<section id="study" aria-label="湖畔英语学习室" inert tabindex="-1">
- <div id="studyViews" aria-hidden="true"></div>
- <svg class="actor" viewBox="0 0 1329 1183" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
- <defs><clipPath id="person">
- <path clip-rule="evenodd" d="
- M410 1183 Q409 1148 419 1116
- C392 1089 395 1074 388 1062 Q378 1052 360 1030
- C313 967 288 897 262 823 L253 791
- Q239 776 224 741 Q199 698 204 626
- Q204 579 220 552 L247 490 L257 478
- C264 403 292 341 338 306
- Q354 259 379 233
- C355 170 402 119 462 100
- Q510 81 546 86 C590 92 617 129 639 166 C651 188 666 182 682 187 Q703 191 711 207
- Q723 180 760 160
- Q767 104 894 11 Q912 78 899 119
- Q945 123 980 153 Q1019 175 1030 207
- L1159 230 L1093 282 Q1089 291 1086 293
- Q1093 323 1084 348
- Q1104 373 1113 380 Q1130 386 1151 411
- C1192 454 1244 480 1298 533 L1329 550 L1329 862
- Q1299 868 1266 865 Q1186 881 1150 878
- Q1097 877 1079 863 L1037 847 L988 819
- Q930 919 852 953 Q826 1004 813 1057
- Q836 1097 842 1142 L857 1168 L853 1183 Z
- M558 460 Q572 406 565 355 L578 326
- Q618 317 631 308 Q642 341 660 340
- Q650 351 630 342 L657 362
- Q637 392 623 385 Q639 396 650 389
- Q630 427 600 413 Q612 426 629 425
- Q616 439 606 454 L589 458 Z
- M843 535 Q856 528 877 512 Q878 522 888 526
- Q884 511 894 499 Q901 520 894 529
- Q918 513 921 479 Q937 488 952 502
- L940 481 Q967 492 982 485 Q975 480 974 474
- L997 473 Q985 468 984 455
- Q1010 458 1045 455
- Q1097 494 1126 539 Q1151 575 1163 621
- Q1147 610 1132 611 L1088 604
- Q1014 522 911 542 L859 535 L859 546 Z"/>
- </clipPath>
- <linearGradient id="studyRim" x1=".28" y1="0" x2=".52" y2=".73">
-  <stop stop-opacity="var(--rimLight)"/><stop offset="1" stop-opacity="0"/>
- </linearGradient>
- <radialGradient id="studyLamp" cx=".13" cy=".82" r=".72">
-  <stop stop-opacity="var(--lampLight)"/><stop offset="1" stop-opacity="0"/>
- </radialGradient>
- </defs>
- <image href="assets/study-portrait.jpg" width="1329" height="1183" clip-path="url(#person)"/>
- <path d="M523 85 Q535 84 546 86 C590 92 617 129 639 166 C651 188 666 182 682 187 Q703 191 711 207" stroke="#603e36" stroke-width="1.7" opacity=".74" fill="none"/>
- <g clip-path="url(#person)" style="mix-blend-mode:screen">
-  <rect width="1329" height="1183" fill="url(#studyRim)"/>
-  <rect width="1329" height="1183" fill="url(#studyLamp)"/>
- </g>
- </svg>
- <div id="words" role="group" aria-label="英语节点"></div>
- <section id="graph" aria-label="单词关系" hidden>
-  <div id="mapArea">
-   <div id="focusShade" aria-hidden="true"></div>
-   <svg id="threads" aria-hidden="true"></svg><div id="labels"></div>
-  </div>
-  <div id="relationTools">
-   <div id="relatedPages" class="crystal" hidden><button aria-label="上一组">‹</button><span></span><button aria-label="下一组">›</button></div>
-   <div id="modes" role="group" aria-label="选择关系">
-    <svg aria-hidden="true" style="position:absolute;width:0;height:0">
-     <defs>
-      <filter id="lakeLens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-       <feImage id="lensMap" width="100%" height="100%" preserveAspectRatio="none" result="offsets"/>
-       <feDisplacementMap in="SourceGraphic" in2="offsets" scale="18" xChannelSelector="R" yChannelSelector="G"/>
-      </filter>
-     </defs>
-    </svg>
-    <div class="modeLens" aria-hidden="true"></div>
-   </div>
-   <button id="memory"><svg viewBox="0 0 24 24"><path d="M10 4Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 4ZM18 1V7M15 4H21M19 16V20M17 18H21"/></svg>AI 串词记忆</button>
-  </div>
-  <section id="storyCard" class="crystal" hidden>
-   <div class="storyHead"><button id="exitStory">‹ 返回单词</button><span id="storySource"></span><button id="pickStory">换一组</button></div>
-   <div id="passage"><p id="storyEn" lang="en"></p><p id="storyZh"></p></div>
-   <div id="readTools">
-    <div class="playPair">
-     <button id="readStory"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z"/></svg><span>朗读</span></button>
-     <button id="readPrefs" aria-label="朗读设置" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
-    </div>
-    <button id="bilingual" aria-pressed="true">中英对照</button>
-    <button id="gloss">隐藏释义</button>
-    <button id="practice" aria-haspopup="dialog">记忆测试</button>
-    <button id="foldStory" aria-label="收起例句" aria-expanded="true" aria-controls="passage"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
-   </div>
-   <div role="status" id="readStatus" hidden></div>
-  </section>
- </section>
- <button id="returnLake" aria-label="返回湖畔"><i aria-hidden="true"></i><span>返回湖畔</span></button>
- <div id="studyBar" class="crystal">
-  <button id="wordBook" aria-label="英语列表与复习" title="英语列表与复习" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg></button>
-  <button id="newWord" aria-label="新增英语" title="新增英语" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
- </div>
- <div id="wordPages" class="crystal" hidden>
-  <button aria-label="上一页" id="wordPrev">‹</button><span aria-live="polite"></span><button aria-label="下一页" id="wordNext">›</button>
- </div>
- <p id="studyStatus" role="status" hidden></p>
-</section>
-<dialog id="voiceDialog" class="storyDialog" aria-labelledby="voiceTitle">
- <div class="row"><h2 id="voiceTitle">朗读设置</h2><button class="close" aria-label="关闭">×</button></div>
- <form id="voiceForm" method="dialog">
-  <label>听力节奏<select name="level"><option value="4">四级</option><option value="6">六级</option><option value="custom">自定义</option></select></label>
-  <label id="speedRow" hidden>语速<select name="rate"><option>0.75</option><option>0.9</option><option>1</option><option>1.25</option></select></label>
-  <label>口音<select name="accent"><option value="US">美式英语</option><option value="GB">英式英语</option></select></label>
-  <label>声音<select name="voice"><option value="F">女声</option><option value="M">男声</option><option value="both">男女交替</option></select></label>
-  <label>播放方式<select name="mode"><option value="once">单次</option><option value="loop">循环</option><option value="echo">跟读</option></select></label>
-  <label>同步高亮<input name="sync" type="checkbox"></label>
-  <p id="voiceHint"></p>
-  <button class="confirm">完成</button>
- </form>
-</dialog>
-<dialog id="testDialog" class="storyDialog" aria-labelledby="testTitle">
- <div class="row"><h2 id="testTitle">记忆测试</h2><button class="close" aria-label="退出测试">×</button></div>
- <p id="question" lang="en"></p><div id="answers"></div>
- <p id="feedback" role="status"></p><button id="nextQuestion" class="confirm">下一题</button>
-</dialog>
-<dialog id="compose" aria-labelledby="storyTitle">
- <div class="row"><h2 id="storyTitle">AI 串词记忆</h2><button class="close" aria-label="关闭">×</button></div>
- <div id="chosen"></div>
- <input id="matchWord" placeholder="搜索已收藏的单词" aria-label="查找单词">
- <div id="choices"></div>
- <div class="row"><button id="copyPrompt">复制串词要求</button><button id="generate">本机生成</button></div>
- <p id="storyHint" role="status"></p>
- <label>场景名称<input id="storyName" maxlength="30" placeholder="比如，社区服务中心"></label>
- <label>英文<textarea id="storyText" rows="3" maxlength="1200" placeholder="填写或粘贴包含这些单词的例句"></textarea></label>
- <label>中文<textarea id="storyMeaning" rows="2" maxlength="1200" placeholder="填写译文"></textarea></label>
- <button id="confirmStory">查看场景</button>
-</dialog>
-<dialog id="panel" class="crystal" aria-labelledby="lightTitle">
- <div class="row heading"><h2 id="lightTitle">时间与光线</h2><time id="panelClock"></time><button class="close" aria-label="关闭设置"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
- <label class="row sync"><span id="cycle"></span>跟随真实日照<input type="checkbox" role="switch" id="live"></label>
- <div id="scale">
-  <div class="presets"></div>
-  <div id="track" tabindex="0" role="slider" aria-label="拖动调节昼夜光线" aria-valuemin="0" aria-valuemax="4">
-   <svg viewBox="0 0 330 42" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-     <linearGradient id="grad"><stop stop-color="#b1e8ff"/><stop offset=".26" stop-color="#fcfcda"/><stop offset=".5" stop-color="#ffb473"/><stop offset=".74" stop-color="#9abefa"/><stop offset="1" stop-color="#5c73b6"/></linearGradient>
-     <linearGradient id="wash" x2="0" y2="1"><stop stop-color="var(--spot)" stop-opacity=".21"/><stop offset="1" stop-color="var(--spot)" stop-opacity="0"/></linearGradient>
-    </defs>
-    <path id="tide" fill="url(#wash)" stroke="none"/><path id="wave" stroke="url(#grad)" stroke-width="4"/>
-   </svg>
-   <i id="thumb"></i>
-  </div>
- </div>
- <div class="row location">
-  <label class="locationButton"><span id="pin"></span><span id="cityName"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><select id="city" aria-label="日照参考城市"></select></label>
-  <div id="sun"></div>
- </div>
- <p id="notice" role="status"></p>
- <div class="row effects">
-  <label>白点呼吸<input type="checkbox" role="switch" id="breath"></label>
- </div>
-</dialog>
-<dialog id="library" aria-labelledby="libTitle">
- <div class="illustration" aria-hidden="true"></div>
- <div class="pane">
-  <div class="libhead">
-   <button id="back" hidden aria-label="返回"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
-   <h2 id="libTitle">我的收藏</h2><button class="close" aria-label="关闭空间"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
-  </div>
-  <section id="browse">
-   <div class="row search"><input id="find" type="search" placeholder="搜索标题、标签或笔记" aria-label="搜索"><button id="add" class="solid">＋ 新建收藏</button></div>
-   <div id="filters" role="group" aria-label="按类型筛选"></div>
-   <div id="items" aria-live="polite"></div>
-  </section>
-  <form id="edit" hidden>
-   <div class="segments" id="types" role="group" aria-label="内容类型"></div>
-   <div id="files">
-    <section id="album" hidden aria-label="整理图片">
-     <div class="row"><b id="photoCount" aria-live="polite"></b><button type="button" id="appendPhoto">＋ 添加图片</button></div>
-     <div id="photoStrip" aria-label="选择或拖动图片排序"></div>
-     <div id="photoTools">
-      <button type="button" id="earlier" aria-label="前移一张">←</button>
-      <button type="button" id="later" aria-label="后移一张">→</button>
-      <button type="button" id="setCover">设为封面</button>
-      <button type="button" id="discard">移除</button>
-     </div>
-    </section>
-    <button id="drop" type="button">
-     <svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>
-     <strong></strong><small></small>
-    </button>
-    <input id="photo" type="file" hidden>
-    <div id="picked" hidden><span></span><button type="button" id="removePhoto">移除</button></div>
-   </div>
-   <div id="titleLine"><label for="caption">标题</label><div id="sounds" hidden><button type="button" data-lang="en-GB">英音</button><button type="button" data-lang="en-US">美音</button></div><button id="analyze" type="button" hidden><svg viewBox="0 0 24 24"><path d="M10 3Q11 11 19 12 11 13 10 21 9 13 1 12 9 11 10 3ZM19 1v6m-3-3h6M20 17v5m-2.5-2.5h5"/></svg>AI 解析</button></div>
-   <input id="caption" name="caption" maxlength="2000" required autocomplete="off">
-   <p id="aiState" role="status"></p>
-   <label data-for="file">文件分类<input name="category" maxlength="80" placeholder="如学习资料、灵感参考"></label>
-   <label data-for="ai">模型<input name="model" maxlength="100" placeholder="模型名称或版本"></label>
-   <label data-for="ai">提示词<textarea name="prompt" maxlength="10000" placeholder="记录生成作品时使用的提示词"></textarea></label>
-   <label data-for="english"><span id="meaning">中文翻译</span><textarea name="translation" rows="2" maxlength="4000" placeholder="填写中文释义或翻译"></textarea></label>
-   <label data-for="sentence phrase">重点表达<input name="phrases" maxlength="500" placeholder="用逗号分隔重点词组"></label>
-   <label data-for="english"><span id="usage">语法与用法</span><textarea name="usage" rows="2" maxlength="5000" placeholder="记录句型或用法"></textarea></label>
-   <label data-for="english">关联收藏<select name="related"><option value="">无</option></select></label>
-   <label class="url" data-for="image link ai">原链接<input type="url" name="link" placeholder="https://" maxlength="3000"></label>
-   <div class="tagrow">标签<div id="chips"><span id="tags"></span><input id="newtag" autocomplete="off" aria-label="添加标签，按回车确认" maxlength="20" placeholder="＋ 添加"></div></div>
-   <label data-for="image link file memo ai">笔记<textarea name="memo" maxlength="6000" rows="3" placeholder="记下想法或值得回看的细节"></textarea></label>
-   <details data-for="english"><summary>添加来源与笔记</summary>
-    <label>来源网址<input type="url" name="source" maxlength="3000" placeholder="https://"></label>
-    <label>个人笔记<textarea name="note" maxlength="6000"></textarea></label>
-   </details>
-  </form>
-  <section id="detail" hidden></section>
-  <section id="manage" hidden>
-   <div class="statusbox"><b id="totals"></b><p id="assetSize"></p>
-    <div id="storage"><meter min="0" max="1" value="0" aria-label="浏览器本地存储使用比例" hidden></meter><p id="quota" role="status"></p></div><p>清除网站数据会删除本地记录和连接设置。</p></div>
-   <h3>GitHub 私有仓库</h3>
-   <div class="statusbox" id="cloudBox">
-   <div class="row"><div><b id="cloudTitle">云端备份</b><p id="connected">尚未连接</p></div><button id="connect" class="solid">连接 GitHub</button></div>
-   <p id="cloudStatus" role="status"></p>
-   <p id="cloudTime"></p>
-   <button id="cloudRetry" hidden>重新检查</button>
-   <div class="tools" id="remoteOps" hidden><button id="pushData">备份到私有库</button><button id="pullData">从私有库导入</button></div>
-   </div>
-   <h3>本地备份</h3>
-   <button class="task" id="exportData">导出完整备份<small>包含收藏、英语条目和附件，请妥善保管</small></button>
-   <button class="task" id="importData">从备份导入<small>先预览再合并，跳过重复和冲突项</small></button>
-   <input id="restoreFile" type="file" hidden accept=".yun">
-   <button class="task" id="verifyData">检查本地数据<small>核对记录、关联和附件完整性</small></button>
-  </section>
-  <section id="auth" hidden>
-   <div class="statusbox">使用精细权限令牌，只给目标私有库 Contents 读写权限。手动连接会在关闭收藏空间后断开。</div>
-   <form id="authForm" autocomplete="off">
-    <label>仓库名称<input id="repository" required value="yun-database" maxlength="100" pattern="[a-zA-Z0-9_.\-]+"></label>
-    <label>GitHub 精细权限令牌<input type="password" id="secret" required autocomplete="off" placeholder="github_pat_…"></label>
-    <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">前往 GitHub 创建令牌 ↗</a>
-    <label id="autoChoice"><input id="autoCloud" type="checkbox">在这台设备上记住连接并自动备份</label>
-    <p>只在自己的设备上开启。令牌加密保存在此浏览器，同源网页仍有访问风险。将全部收藏、英语和附件备份至 yundou-wang/yun-database。关闭网页后暂停，下次打开补传。</p>
-    <button class="solid">验证并连接</button>
-   </form>
-   <p>断开连接会清除此浏览器的授权信息。删除本地条目不会清除 GitHub 提交历史。</p>
-  </section>
-  <p role="status" id="message"></p>
-  <p role="alert" id="error"></p>
-  <div class="endrow">
-   <span class="notice"><svg viewBox="0 0 24 24"><path d="M3 14l2.2-9h13.6L21 14M3 14h18v6H3zM17 17h1"/></svg><span id="saveNotice">保存在此浏览器</span></span>
-   <button id="syncWords" hidden title="只导出单词、释义、词性、词频和掌握状态"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>同步单词</button>
-   <button id="manager"><svg viewBox="0 0 24 24"><path d="M3 6h7m4 0h7M3 18h11m4 0h3M10 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM14 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM3 12h3m4 0h11M6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z"/></svg>数据管理</button>
-   <div id="actions" hidden><button id="cancel">取消</button><button id="save" class="solid" form="edit">保存收藏</button></div>
-  </div>
- </div>
-</dialog>
-<dialog id="viewer" aria-label="查看原图">
- <div class="row"><span id="viewIndex" aria-live="polite"></span><button id="downloadPhoto">下载原图</button><button class="close" aria-label="关闭原图">×</button></div>
- <img id="original" alt="" draggable="false">
- <button id="prevPhoto" aria-label="上一张">‹</button><button id="nextPhoto" aria-label="下一张">›</button>
-</dialog>
-<noscript>请开启 JavaScript 查看湖畔主页。</noscript>
-</body></html>
+<noscript>请开启 JavaScript 以解锁湖畔主页。</noscript>
+<script src="gate.js" defer></script></html>
