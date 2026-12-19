@@ -41,16 +41,26 @@ const Vault=(()=>{
   else check(item.kind!=='file','文档附件缺失。');
   return out;
  }
- async function sha(blob){
-  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()));
+ async function digest(buffer){
+  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',buffer));
   return Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
  }
- async function pack(rows){
-  const blobs=new Map(),items=[];
+ async function pack(rows,restoreFile){
+  const blobs=new Map(),items=[],damaged=new Map();
+  let sourceHash;
   for(const row of rows){
    const files=row.attachment?[row.attachment]:photos(row),refs=[];
    for(const file of files){
-    const hash=await sha(file);
+    const bytes=await file.arrayBuffer(),hash=await digest(bytes);
+    // Some WebKit versions persist the whole backing file for a sliced Blob.
+    // Allow repair only when those bytes match the exact verified source backup.
+    if(bytes.byteLength!==file.size){
+     const warning='附件大小异常，备份已停止。请重新导入原始 .yun 备份。';
+     check(restoreFile&&bytes.byteLength===restoreFile.size,warning);
+     sourceHash??=await digest(await restoreFile.arrayBuffer());
+     check(hash===sourceHash,warning);
+     damaged.set(row.uid,sourceHash);
+    }
     blobs.set(hash,file);
     refs.push({hash,size:file.size,type:row.attachment?'application/octet-stream':file.type});
    }
@@ -58,7 +68,7 @@ const Vault=(()=>{
   }
   // A v1 reader must reject a multi-photo backup instead of silently losing images.
   const format=items.some(row=>row.assets)?albumVersion:version;
-  return {meta:{version:format,created:new Date().toISOString(),items},blobs};
+  return {meta:{version:format,created:new Date().toISOString(),items},blobs,damaged};
  }
  function validateMeta(m){
   check([version,albumVersion].includes(m?.version)&&Array.isArray(m.items));
@@ -87,31 +97,38 @@ const Vault=(()=>{
   const meta=JSON.parse(await file.slice(4,n+4).text()),blobs=new Map();
   let offset=n+4;
   for(const [hash,size] of validateMeta(meta)){
-   const b=file.slice(offset,offset+size);offset+=size;
-   check(b.size===size&&await sha(b)===hash,'附件校验失败，未导入。');blobs.set(hash,b);
+   const bytes=await file.slice(offset,offset+size).arrayBuffer();offset+=size;
+   check(bytes.byteLength===size&&await digest(bytes)===hash,'附件校验失败，未导入。');
+   blobs.set(hash,new Blob([bytes]));
   }
   check(offset===file.size);
   return {meta,blobs};
  }
  function mergePlan(local,incoming){
-  const known=new Map(local.meta.items.map(r=>[r.uid,JSON.stringify(r)]));
-  const additions=[];let duplicate=0,conflict=0;
+  const known=new Map(local.meta.items.map(r=>[r.uid,r]));
+  const additions=[],repairs=[];let duplicate=0,conflict=0;
   for(const item of incoming.meta.items){
-   if(known.has(item.uid)){
-    if(known.get(item.uid)===JSON.stringify(item))duplicate++;else conflict++;
-    continue;
+   const current=known.get(item.uid);
+   if(current){
+    if(JSON.stringify(current)===JSON.stringify(item)){duplicate++;continue}
+    const metadata=r=>JSON.stringify(r,(key,val)=>key==='hash'?undefined:val);
+    const broken=local.damaged?.get(item.uid);
+    const refs=r=>r.assets||[r.asset];
+    if(!broken||metadata(current)!==metadata(item)||refs(current).some((ref,i)=>ref.hash!==broken&&ref.hash!==refs(item)[i].hash)){
+     conflict++;continue;
+    }
    }
    const {asset,assets,...row}=item;
    function original(ref){
     const binary=incoming.blobs.get(ref.hash);
     check(binary?.size===ref.size);
-    return binary.slice(0,ref.size,ref.type);
+    return new Blob([binary],{type:ref.type});
    }
    if(assets)row.photos=assets.map(original);
    else if(asset)row[row.kind==='file'?'attachment':'image']=original(asset);
-   additions.push(row);
+   if(current)repairs.push(row);else additions.push(row);
   }
-  return {additions,duplicate,conflict};
+  return {additions,repairs,duplicate,conflict};
  }
  async function base64(blob){
   return new Promise((resolve,reject)=>{
@@ -155,8 +172,9 @@ const Vault=(()=>{
     for(const [hash,size] of files){
      progress('校验附件 '+(blobs.size+1)+' / '+files.size);
      const b=await api(dir+'assets/'+hash+'.bin',{raw:true});
-     check(b.size===size&&await sha(b)===hash,'云端附件校验失败，未导入。');
-     blobs.set(hash,b);
+     const bytes=await b.arrayBuffer();
+     check(bytes.byteLength===size&&await digest(bytes)===hash,'云端附件校验失败，未导入。');
+     blobs.set(hash,new Blob([bytes]));
     }
     return {meta,blobs};
    },

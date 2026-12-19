@@ -418,7 +418,7 @@
     if(previous){
      const old=rows.find(r=>r.uid===item.uid);
      if(!old)throw Error('记录已删除，请重新打开空间。');
-     store.put({...item,id:old.id,liked:old.liked,mastered:old.mastered});
+     store.put({...item,revision:crypto.randomUUID(),id:old.id,liked:old.liked,mastered:old.mastered});
     }else store.add(item);
    });
    const data=await transact();if(!alive())return;
@@ -479,13 +479,15 @@
   run(async alive=>{
    message('正在读取并校验备份…');
    const incoming=file?await Vault.unpack(file):await connection.pull(t=>{if(alive())message(t)});
-   const local=await Vault.pack(await transact());
+   const before=await transact(),local=await Vault.pack(before,file);
    if(!alive())return;
-   const {additions,duplicate,conflict}=Vault.mergePlan(local,incoming);
+   const {additions,repairs,duplicate,conflict}=Vault.mergePlan(local,incoming);
+   const pending=[...additions,...repairs];
    const summary='新增 '+additions.length+' 条，重复 '+duplicate+' 条，冲突 '+conflict+' 条。重复和冲突项保留本机版本。';
-   if(!additions.length)return message(summary);
-   if(!confirm(summary+'\n'+additions.slice(0,4).map(x=>x.caption.slice(0,40)).join('\n')+'\n确认导入？'))return message('已取消，数据未更改。');
-   for(const row of additions){
+   if(!pending.length)return message(summary);
+   const fix=repairs.length?'另有 '+repairs.length+' 条附件读取异常，将用已验证的原始备份修复。':'';
+   if(!confirm(summary+fix+'\n'+pending.slice(0,4).map(x=>x.caption.slice(0,40)).join('\n')+'\n确认导入？'))return message('已取消，数据未更改。');
+   for(const row of pending){
     await Album.rebuild(row);
     if(!alive())return;
    }
@@ -493,10 +495,17 @@
     const existing=new Set(rows.map(r=>r.uid));
     const fresh=additions.filter(r=>!existing.has(r.uid));
     for(const r of fresh)store.add(r);
+    for(const r of repairs){
+     const old=rows.find(v=>v.uid===r.uid);
+     const prior=before.find(v=>v.uid===r.uid);
+     if(!old||old.kind!==r.kind||old.id!==prior.id||old.revision!==prior.revision)throw Error('记录已变化，请重新检查。');
+     const {photos,image,attachment,thumbs}=r;
+     store.put({...old,photos,image,attachment,thumbs,revision:crypto.randomUUID()});
+    }
     return fresh.length;
    });
    const data=await transact();if(!alive())return;
-   records=data;manage();message('已导入 '+added+' 条，原有记录已保留。');
+   records=data;manage();message('已导入 '+added+' 条，'+(repairs.length?'已修复 '+repairs.length+' 条附件，':'')+'原有记录已保留。');
   });
  }
  $('exportData').onclick=()=>backup('export');
