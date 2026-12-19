@@ -1,7 +1,7 @@
 'use strict';
 // The desktop importer accepts this allow-list only. No links, notes or attachments.
 const WordFile=(()=>{
- const kinds={available:'形容词',resident:'名词、形容词',conversation:'名词',direction:'名词',sheet:'名词'};
+ const kinds={...GitHubLesson.part,available:'形容词',resident:'名词、形容词',conversation:'名词',direction:'名词',sheet:'名词'};
  const form=/^[a-zA-Z]+(?:[-'’][a-zA-Z]+)*$/;
  function build(rows){
   const words=[],keys=new Set();

@@ -175,3 +175,13 @@ body.in-study:has(#library[open]) #graph,body.in-study:has(#library[open]) #focu
  .usageTip{font-size:12px;top:calc(100% + 73px)}
 }
 @media(prefers-reduced-motion:reduce){#threads path{stroke-dasharray:none}}
+/* Keep long collocations and their translations readable on narrow screens. */
+#graph:not(.inStory) .relation:not(.root,.hub,.example) .caption b{
+ white-space:normal;overflow-wrap:anywhere;text-wrap:balance;line-height:1.15
+}
+@media(max-width:759px) and (min-height:540px){
+ #labels.examples .root .caption{max-width:82cqw}
+ #labels.examples .root small{max-width:80cqw}
+ #labels.examples .example .caption{max-width:78cqw}
+ #labels.examples .example :is(b,small){-webkit-line-clamp:4}
+}

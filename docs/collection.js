@@ -283,25 +283,30 @@
   });
  }
  $('point').onclick=()=>openSpace(false);
- // Insert the five initial words once, never overwrite an existing word.
- const seedKey='yun.words.initial.v1';
+ // Each lesson is installed once. Keep the original flag so deleted words stay deleted.
+ const lessons=[['yun.words.initial.v1',demoRows],['yun.words.github.v1',GitHubLesson.rows]];
  async function studyData(){
   if(demo)return transact();
-  try{if(localStorage.getItem(seedKey))return transact()}catch{return transact()}
+  let pending;
+  try{pending=lessons.filter(([key])=>!localStorage.getItem(key))}catch{return transact()}
+  if(!pending.length)return transact();
   const result=await transact((store,rows)=>{
-   const names=new Set(rows.filter(r=>r.kind==='word').map(r=>r.caption.trim().toLowerCase()));
-   for(const row of demoRows()){
-    if(names.has(row.caption)||rows.some(r=>r.uid===row.uid))continue;
+   const name=r=>r.caption.trim().replace(/\s+/g,' ').toLowerCase();
+   const names=new Set(rows.filter(isEnglish).map(name));
+   const ids=new Set(rows.map(r=>r.uid));
+   for(const [,entries] of pending)for(const row of entries()){
+    if(names.has(name(row))||ids.has(row.uid))continue;
+    names.add(name(row));ids.add(row.uid);
     store.add(row);rows.push(row);
    }
    return rows.reverse();
   });
-  try{localStorage.setItem(seedKey,'1')}catch{}
+  try{for(const [key] of pending)localStorage.setItem(key,'1')}catch{}
   return result;
  }
  const refreshStudy=initStudy(async()=>{
   const data=await studyData();
-  return data.filter(isEnglish).map(({uid,caption,kind,translation,tags})=>({uid,caption,kind,translation,tags}));
+  return data.filter(isEnglish).map(({uid,caption,kind,translation,tags,usage})=>({uid,caption,kind,translation,tags,usage}));
  },target=>openSpace(true,target));
  $('find').oninput=render;
  lib.onclose=()=>{

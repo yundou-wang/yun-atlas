@@ -17,7 +17,19 @@ function initRelations(show){
  ];
  const topics=[['力量与强度','strong strength strengthen powerful weak weakness weaken'],['饮品浓度','strong coffee tea weak'],['居住','residence resident inhabitant residential reside'],['交流','talk chat conversation converse communication'],['创作','create design innovation creative creativity']];
  const inflections={strong:['stronger','strongest'],weak:['weaker','weakest'],direction:['directions'],resident:['residents'],sheet:['sheets'],conversation:['conversations'],create:['creates','created','creating'],strengthen:['strengthens','strengthened','strengthening'],tea:['teas'],coffee:['coffees']};
- const norm=s=>s.trim().toLowerCase().replaceAll('’',"'");
+ families.push('issue reissue','request requester','project projection projector','discuss discussion',
+  'explore exploration exploratory explorer','feed feeder feeding','register registry registration');
+ synonyms.push('conversation discussion');
+ opposites.push('public private');
+ topics.push(['GitHub 协作','project issue request repository discussion'],
+  ['信息交流','discussion conversation feed'],['探索发现','explore registry marketplace'],
+  ['开发工具','registry copilot codespaces']);
+ Object.assign(inflections,{
+  issue:['issues','issued','issuing'],request:['requests','requested','requesting'],
+  repository:['repositories'],project:['projects'],discussion:['discussions'],
+  explore:['explores','explored','exploring'],feed:['feeds','fed','feeding'],registry:['registries']
+ });
+ const norm=s=>s.trim().toLowerCase().replace(/\s+/g,' ').replaceAll('’',"'");
  const tokens=s=>norm(s).match(/[a-z]+(?:[-'][a-z]+)*/g)||[];
  const forms=s=>[s,...(Object.hasOwn(inflections,s)?inflections[s]:[])];
  const has=(s,w)=>tokens(s).some(t=>forms(w).includes(t));
@@ -35,6 +47,13 @@ function initRelations(show){
    if(peer&&!combos.some(c=>key(c)===caption))combos.push({...peer,caption,translation});
   }
   const examples=other.filter(v=>v.kind==='sentence'&&has(v.caption,w));
+  // A bilingual example saved inside a word opens its source entry, without a new sky dot.
+  for(const row of rows){
+   if(row.kind!=='word'||!row.usage)continue;
+   const [caption,translation,extra]=row.usage.trim().split(/\r?\n/);
+   if(extra!==undefined||!translation||!/[.!?]$/.test(caption)||!/[\u3400-\u9fff]/.test(translation))continue;
+   if(has(caption,w)&&!examples.some(e=>key(e)===norm(caption)))examples.push({uid:row.uid,caption,translation});
+  }
   const hubs=[];
   function addHub(caption,members){
    if(members.length)hubs.push({caption,translation:members.length+' 个相关词',members});
@@ -47,6 +66,7 @@ function initRelations(show){
   return [linked(families),linked(synonyms),linked(opposites),combos,examples,hubs];
  }
  const presets=[
+  ...GitHubLesson.scenes,
   {name:'社区服务中心',english:'Community Center',clip:'community',zhWords:['交谈','居民','可以领取','路线','资料单'],words:['conversation','resident','available','direction','sheet'],meanings:['交谈','居民','可获得的','路线','资料单'],
    en:'During a conversation with a local resident, I learned that an information sheet with directions to the community center was available at the library.',
    zh:'和一位当地居民交谈时，我得知在图书馆可以领取一张印有前往社区中心路线的资料单。'}
@@ -113,6 +133,9 @@ function initRelations(show){
   tag.append(en);if(r.translation)tag.append(el('small',r.translation));
   if(cls.includes('root')&&mode===1&&['strong','powerful'].includes(key(r))&&svg.childElementCount===0&&wordNamed(key(r)==='strong'?'powerful':'strong')){
    b.append(el('span','形容力量时两词意思接近。说“浓咖啡”通常用 strong coffee。','usageTip'));
+  }
+  if(cls.includes('root')&&mode===1&&['conversation','discussion'].includes(key(r))&&wordNamed(key(r)==='conversation'?'discussion':'conversation')){
+   b.append(el('span','conversation 泛指交谈，discussion 更强调围绕话题交换意见。','usageTip'));
   }
   if(r.uid)b.dataset.uid=r.uid;
   b.title=r.caption+(r.translation?' · '+r.translation:'');b.onclick=click;
@@ -196,13 +219,14 @@ function initRelations(show){
    const group=mode===5&&topic?sets[5].find(g=>g.caption===topic):null;
    if(!group)topic=null;
    const list=group?group.members:sets[mode],examples=mode===4&&list.length;
-   const limit=examples?(innerHeight<540?2:3):small?2:4;
+   const stacked=examples&&innerWidth<760&&innerHeight>=540;
+   const limit=examples?(stacked?1:innerHeight<540?2:3):small?2:4;
    const count=Math.max(1,Math.ceil(list.length/limit));page=Math.min(count-1,page);
    pages.hidden=count===1;pages.querySelector('span').textContent=(page+1)+' / '+count;
    pages.firstElementChild.disabled=page===0;pages.lastElementChild.disabled=page===count-1;
    const visible=list.slice(page*limit,(page+1)*limit);
    const split=!small&&mode===5&&!group?topicLayout(visible):null;
-   const center=split?[50,38]:examples?[15,50]:[50,53];
+   const center=split?[50,38]:stacked?[50,12]:examples?[15,50]:[50,53];
    focus=center;
    labels.classList.toggle('examples',!!examples);
    let meaning=current.translation;
@@ -212,12 +236,12 @@ function initRelations(show){
    });
    if(split)drawTopics(split,visible,used,center);
    else visible.forEach((r,i)=>{
-    const pos=examples?[42,50+(i-(visible.length-1)/2)*32]:visible.length===1&&mode===2?[24,26]:slots(visible.length)[i];
+    const pos=stacked?[7,64]:examples?[42,50+(i-(visible.length-1)/2)*32]:visible.length===1&&mode===2?[24,26]:slots(visible.length)[i];
     if(r.uid)used.add(r.uid);stroke(center,pos,examples);
     node(pos,r,examples?'example':i<2?'above':'below',()=>{
      if(r.members){topic=r.caption;page=0;render();return}
      const record=byId(r.uid);
-     if(record.kind==='word')activate(record);else show(record.uid);
+     if(record.kind==='word'&&!examples)activate(record);else show(record.uid);
     });
    });
   }
