@@ -1,0 +1,101 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' blob:; script-src 'self' blob:; media-src blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'"><link rel="icon" href="mark.svg"><title>晨光之钥 · 湖畔</title>
+<style>
+*{box-sizing:border-box}
+body{background:#241911;margin:0;display:grid;place-items:center;min-height:100dvh;font-family:"PingFang SC","Microsoft Yahei",sans-serif;color:#fff8e9}
+main{position:relative;overflow:hidden;isolation:isolate;width:min(100vw,177.777778dvh);aspect-ratio:16/9;container-type:inline-size;--p:0;--e:0;--a:0}
+main img,.shade,.light{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
+.shade{background:linear-gradient(90deg,#52290f50,#44231885 29%,#38191271 46%,transparent 56%);opacity:var(--p)}
+.light{background:repeating-linear-gradient(7deg,#37190868 0 1.2cqw,transparent 1.3cqw 1.7cqw,#37190868 1.8cqw 2.5cqw);filter:blur(.27cqw);mask-image:radial-gradient(ellipse 43% 62% at 14% 68%,#000,transparent);opacity:var(--p)}
+#rail{position:absolute;left:32.55%;top:55.56%;transform:translate(-50%,-50%);width:calc(19.4cqw + 6.08cqw * var(--e));height:calc(5.95cqw - 1.37cqw * var(--e));border-radius:20cqw;box-shadow:0 .26cqw .5cqw #33110830,0 .85cqw 1.6cqw #391b0740,0 1.7cqw 3cqw #54260724,inset 0 .08cqw .2cqw #fffc,inset 0 -.1cqw .28cqw #fff9;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline:none;backdrop-filter:blur(.81cqw) saturate(115%);isolation:isolate}
+#rail:focus-visible{outline:.1cqw solid ivory;outline-offset:.45cqw}
+#rail:active{cursor:grabbing}
+#rail:before,#rail:after,.core,.inner,.slats,.bead:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+#rail:before{background:radial-gradient(32% 18% at 21% 0%,#ffffffe3,transparent),radial-gradient(25% 19% at 80% 100%,#fff9ddc9,transparent),linear-gradient(154deg,#fffff987,#fff4da1c 32%,#fff0ce0a 60%,#fffbe836),rgba(71,37,20,calc(.06 + var(--p)*.52));z-index:-1}
+#rail:after{padding:.092cqw;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;background:linear-gradient(150deg,#ffffffe6,#fffbe7 16%,#fff8 30%,#fff4 48%,#ffedbd96 67%,#fff 87%,#fff7)}
+.core{opacity:calc(1 - var(--e));background:linear-gradient(175deg,#fffcf3,#e7ceab 66%,#fff3d1);z-index:-1}
+.inner{inset:.32cqw;overflow:hidden;background:linear-gradient(168deg,#a89c83,#fcf2d9 35%,#ffeca7 68%,#bd8554);box-shadow:inset 0 .25cqw .5cqw #37160563,0 .09cqw .07cqw #fff9}
+.slats{display:grid;grid-template-rows:repeat(8,1fr);border-radius:0;perspective:18cqw;background:rgba(94,48,22,calc(var(--p)*.76))}
+.slats i{display:block;height:100%;width:100%;background:linear-gradient(180deg,#fffaf2 0%,#f2dfba 38%,#ebc292 85%,#ffe8be);border-top:.06cqw solid #fff8;box-shadow:0 .04cqw .14cqw #45270370;transform:scaleY(calc(.19 + var(--p)*.81));filter:brightness(calc(1.04 - var(--p)*.22))}
+.inner:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#66340826,transparent 36%,#fff8 60%,transparent),linear-gradient(180deg,#8b502724,transparent 30%,#ffffec43 65%,#97592c28);box-shadow:inset 0 .19cqw .55cqw #71472952}
+.inner b{position:absolute;left:33%;width:1px;background:#6f452736;inset-block:0;box-shadow:.07cqw 0 #fff6}
+.inner b+b{left:67%}
+.bead{--s:calc(5.14cqw - var(--e)*1.78cqw);width:var(--s);height:var(--s);display:grid;place-items:center;position:absolute;top:50%;transform:translateY(-50%);left:calc(.405cqw + var(--p)*(100% - var(--s) - .81cqw) - var(--e)*.18cqw);background:radial-gradient(ellipse at 29% 16%,#fffefb 9%,#fff8ea 47%,#f1dbb3);box-shadow:inset .1cqw .1cqw .24cqw #fff, inset -.15cqw -.18cqw .23cqw #cc905b38,0 .15cqw .24cqw #69361133,0 .52cqw 1cqw #59290c38;border-radius:50%;color:#855027;z-index:2}
+.bead:before{inset:22%;opacity:calc(1 - var(--e));background:linear-gradient(157deg,#ede2cc,#fff9ed 78%);box-shadow:inset 0 .08cqw .15cqw #78553544,0 .075cqw .1cqw #fff}
+svg{position:absolute;stroke:currentColor;stroke-width:1.55;fill:none;stroke-linecap:round;stroke-linejoin:round;width:1.48cqw;height:1.48cqw}
+.sun{color:#b77c36;opacity:calc(1 - var(--e));transform:rotate(calc(var(--p)*104deg));width:1.32cqw;height:1.32cqw}
+.arr{opacity:var(--e)}
+.pass{opacity:var(--e);position:absolute;inset:0 4cqw 0 1.44cqw;display:flex;align-items:center;font-size:1.17cqw;letter-spacing:.09cqw;text-shadow:0 .06cqw .24cqw #4a220f70}
+.pass svg{position:static;filter:drop-shadow(0 .07cqw .12cqw #4a220f66)}
+.pass em{height:1.52cqw;width:.07cqw;background:linear-gradient(transparent,#fff9,transparent);margin-left:1.1cqw}
+.pass div{flex:1;display:flex;align-items:center;justify-content:center;gap:1.02cqw}
+.pass i{width:.58cqw;height:.58cqw;background:white;box-shadow:0 0 .46cqw #fff7c4;border-radius:50%}
+.pass span{height:1.12cqw;width:.09cqw;background:#ffefd6}
+#caption{position:absolute;top:calc(100% + .92cqw);width:100%;text-align:center;letter-spacing:.15cqw;font-size:.9cqw;font-weight:500;color:#fffaec;text-shadow:0 .07cqw .24cqw #462819,0 0 .5cqw #4e2f16;opacity:calc(1 - var(--p)*3)}
+#caption:after{content:"  ›";font-size:1.18cqw}
+#rail{-webkit-backdrop-filter:blur(.81cqw) saturate(115%);-webkit-tap-highlight-color:transparent}
+button,input{appearance:none;-webkit-appearance:none;background:none;color:inherit;outline:0;margin:0;border:none;padding:0;font:inherit}
+#open{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;touch-action:none;cursor:inherit;z-index:4}
+#open:focus-visible{outline:2px solid #fff9ed;outline-offset:.48cqw}
+#rail.active{cursor:default;touch-action:auto}
+#back{cursor:pointer;width:3cqw;margin:0 -.76cqw;height:100%;display:grid;place-items:center;position:relative}
+#back:focus-visible svg,#back:hover svg{filter:drop-shadow(0 0 .3cqw white)}
+.pass{pointer-events:none}
+.active .pass{pointer-events:auto}
+.active .bead{cursor:grab;touch-action:none;-webkit-touch-callout:none}
+.active .bead:active{cursor:grabbing}
+.bead svg{pointer-events:none}
+.active .arr{opacity:.74}
+#field{flex:1;min-width:0;position:relative;height:100%;display:grid;place-items:center;cursor:text;overflow:hidden}
+#sample{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:text;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+#message{width:100%;height:100%;pointer-events:none;gap:0;position:relative}
+#message b{font-weight:400}
+#message i{display:block;width:.60cqw;height:.60cqw;flex-shrink:0;margin-inline:var(--gap,.55cqw);background:radial-gradient(circle at 40% 34%,white 50%,#fff3d6);box-shadow:0 0 .36cqw #fff6dbaa,0 0 .8cqw #ffe9ad6e,0 .07cqw .09cqw #4c260c38;animation:pop .22s ease-out}
+#message i.selected{outline:.12cqw solid #fff9;outline-offset:.14cqw}
+#message span{display:block;width:0;height:0;opacity:0;flex:none;position:relative}
+#message span:before{content:"";position:absolute;top:-.65cqw;left:0;width:max(1px,.085cqw);height:1.30cqw;border-radius:.1cqw;background:#fffbe7;box-shadow:0 0 .25cqw #ffeec3}
+#message b+span:before{left:.38cqw}
+#field:focus-within span:not([hidden]){animation:blink 1.12s steps(1) infinite}
+@keyframes blink{0%,56%,100%{opacity:1}57%{opacity:0}}
+@keyframes pop{0%{opacity:.35;transform:scale(.5)}55%{opacity:1;transform:scale(1.22)}100%{transform:scale(1)}}
+@media(max-width:1000px){#rail{scale:1.4;transform-origin:0 0}#caption{font-size:1.12cqw}}
+@media(max-width:630px){#rail{scale:1.85;left:28%;transform-origin:0 0}#caption{font-size:1.3cqw}}
+@media(prefers-reduced-motion:reduce){#message i,#field:focus-within #message span{animation:none}#field:focus-within #message span:not([hidden]){opacity:1}}
+
+.active .bead{cursor:pointer}
+.active .bead:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.support{display:none;position:absolute;top:calc(55.56% + 3.35cqw);left:32.55%;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:clamp(13px,.94cqw,20px);text-shadow:0 1px 5px #432313,0 0 6px #4b250d}
+main:has(.active) .support{display:block}
+#notice:not(:empty){margin:0 auto 6px;padding:6px 15px;border-radius:30px;background:#48210dac}
+#install[hidden]{display:none}
+#install{border-radius:17px;padding:6px 14px;background:#fffc;color:#633919;cursor:pointer}
+#recover{padding:7px 12px;cursor:pointer;font-weight:500;text-shadow:inherit}
+#recover:hover{text-decoration:underline}
+@media(max-width:1000px){.support{top:calc(55.56% + 4cqw)}}
+@media(max-width:630px){.support{top:calc(55.56% + 5cqw);left:28%}}
+
+@media(max-aspect-ratio: 1/1) {
+ body {display:block}
+ main {width:100vw;height:100dvh;aspect-ratio:auto;background:#241911;overflow:hidden}
+ main img {object-fit:cover;object-position:78% center}
+ .shade {background:linear-gradient(0deg,#321907b3,transparent 70%)}
+ #rail,.support {left:50%;top:70%}
+ #rail {scale:2.3}
+ .support {top:calc(70% + 50px)}
+ #caption {font-size:1.15cqw}
+}
+@media(max-aspect-ratio: 1/1) and (max-width:630px) {#rail{scale:3.25}}
+@media(max-aspect-ratio: 1/1) and (min-width:631px) {#rail{scale:2.3}.support{top:calc(70% + 7cqw)}}
+</style>
+<main><img src="dawn.png" alt=""><div class="shade"></div><div class="light"></div>
+<div id="rail" role="group" aria-label="晨光之钥 · 湖畔">
+<div class="core"><div class="inner"><div class="slats"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b></b><b></b></div></div>
+<button id="open" type="button" aria-label="向右滑动或点击，展开密码输入"></button><div class="pass"><button id="back" tabindex="-1" type="button" title="清空并收起（Esc）" aria-label="清空并收起"><svg viewBox="0 0 24 24"><path d="M6.8 10V7a5.2 5.2 0 0 1 10.4 0v3"/><rect x="4" y="10" width="16" height="12" rx="3.6"/><path d="M12 15v2.3"/></svg></button><em></em>
+<label id="field">
+  <div id="message" aria-hidden="true"><b>输入密码</b><span></span></div>
+  <input id="sample" type="password" autocomplete="current-password" inputmode="text" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="访问密码" disabled>
+</label></div>
+<div class="bead" title="点击验证，向左拖动收起" role="button" tabindex="-1" aria-label="验证密码"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2.7M12 20.3V23M1 12h2.7M20.3 12H23M4.25 4.25l1.9 1.9M17.85 17.85l1.9 1.9M4.25 19.75l1.9-1.9M17.85 6.15l1.9-1.9"/></svg><svg class="arr" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></div><div id="caption">滑动输入密码</div>
+</div><div class="support"><div id="notice" role="status"></div><input hidden type="file" id="privateFile" accept=".yunapp"><button type="button" id="install" hidden>选择启用文件</button><button id="recover" type="button">忘记密码？</button></div>
+</main>
+<noscript>请开启 JavaScript 以解锁湖畔主页。</noscript>
+<script src="gate.js?v=local04" defer></script></html>
