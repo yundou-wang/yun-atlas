@@ -140,7 +140,7 @@ async function unpack(raw,meta,sealed){
  return {files,wrappingKey}
 }
 // The public page never requests an application or credentials from the network.
-const packageId='30aa3847839349ff2b1225b6f79040a28ec8611435c16f28e1f9c657ba2df32d'
+const packageId='ad2135e8b52ac6726d322976e6b9de8bdeab3dbd130a44362323c72c30346090'
 const install=document.querySelector('#install'),picker=document.querySelector('#privateFile')
 let payload,working=false,attempt=0,pending=false
 function invalidate(){attempt++;working=false;pending=false;input.readOnly=false;notice.textContent=''}
