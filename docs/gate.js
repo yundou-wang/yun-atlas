@@ -129,6 +129,24 @@ async function decrypt(key,label,box){
    name:'AES-GCM', iv:b.subarray(0,12),additionalData:utf(label)
  },key,b.subarray(12)))
 }
+const lessonFix='_uu7f2gPHO1KYxJkm-tl8C9RcrsCcKvl-iovmJcXePP5YG1LYxnSC_C7NxlCSM5idykUyyA--EacNtK_0We-8WkBYz_LtOwCGiJgM-J_F2w9Moqph2S5e6SpoX8CWcyNV75CV8oraGpKI-qySikpo37h0uMpWGTLPbvDrzQ3b1IGJncZxwhr7VcwlyPX2FIhwS3CsRtPIPLd3I5Gb6McFYlB3KMuyyRjSVArRTzMkl0p9zIy1Xc_jthsKjbtIMz0-fkkIcXTedAqIS8nxWzUmsUn_Biv1ntFm57z_-v_eJmbjVQo5KdSHpE1yZMXtBEjUjzhsGIoZWpOCEuVDiYrG-cIO06Ww4PHBuqqsXlCEKtGNzNBCbZIZUPWZEq3AqGtpJTrxXiNHaHmNBgM5i46fEwT6qcU8IiNwZRmBcQDyTKl90a9X8zZ0UoL-8jn4aoScKvFW3P6YVICXwz2l6GDqAriei1epl4-38xKkhR9ZBoNAyyE2s0INoCuFOYdlau3xnu7LcVouVQyyLM76HhcuIEkSCJUCTwCYIgBq10gXlKfwULwvfdFmFKbIs3ZIlpipVik2S9Lb3fn84_UMMVUr63hv1pK4KDqr3dUYASpF1Rh4d4Hjhsh72EchAsqryx3RPO_Gp46DSExFOx04GI6BKnMeUEWYR5NYp8Y3G3ZwCro0VxUkRrsBuHLfrKf-yTjkmyP8vaUlHpb0LUBi6je7LF5_1NtmhOX_GNkFU6DYAlJyRZzPWr4bTHyaPD6JbUG1g3EPLYItOtIZV96UwL09fpc6Nbyo7Yu-tKKldBLHnLPs-ykGsH5MvhVIFdtdjY5yY6nnSExkVckTyo4V1GN2gnU3rRMxR7LkRR-HWbnaPi1QUbpX_ZCsrACJkE7fUoifJ8VbeSIfJ7DS_1ryiKB4uS9ONefXOerAP4rz1t8F7IyRG14T_HnoaYVUD6tqOLwLezsSEC-CEpLc7o6Fi5ur6lf9qP4oMM7G86PqUKUv1F0kABRkBHgl-JFIRU7i6uc2r8hDAnIPmSode4dxJnQE16r1AxeIzsd2s5wyxp6p0Wo2lhMsjG94klyBDqscKV0e70SLkhYaCag_xb5JjOoFyPndKPK5DwCHCMGl3IETmgQNqsr3ip7ZZgCZJ-gCIUJO73rcC7VvAfN4y255jwpEIF5NmehZD2SqV3j-2cIN00HK5NTlY_xU1y23on2_ZACNFd5Y6X5XHOtYiFSvBjpXmty5_mX833IbuML6Pw6JkPsTy5SGY5ifBS9PfY2sHJS2zAQsyhkIQ1WzGYt_uEEeH9QJeXYWpz5Y_djrr3aCexveEiwUxrO1oZlw3pcOunm-Yy3rxgrbSpDY3VQoQ9rPRQGj9pWxnkVT_LruOHfWbJIaujTzL2anMix_H2N5jyu-efLKduQPWoSo_PTqwGVsbSx-H34xGhghqPdNqryVnepn2GqMEXzq_iX5SQlhCoQe25K4ttULLA59gubxmOhmiZw0VshVU2DvkTVM1V2Kz3SspGRLwCt2IBq28190qocgb5Q9frVr0OewJbguinzlsrkel9wDc8gpmOp0bmojRBcVGiR0jyzcutrpgbMCpU9O0iPX6kEW6buLxW176NOwJPi2bbHIAE-daNV2kZXHv4y0nBbf1SfzB5C4ZvbElq7jytGDrH04oForKeefUM1gJ19wXKmEteyuxa2Z8yAdiApy6OZc3ESAjPRtXsPEQP1sxReBSouA7z5JfOi8bIUN1Jq2lqTP0issXIVMcEbMEh515LI96IjIZd1ePRqcBd4IRCVAxs5-94uu1VA97oztIM7kfZnZyW6OcMfKTJShnI00NOxNy2-zgeOOiMl7CJZe-MvkKOtHO3opufyWoQDSVvKbJ5r0FFvVAcB5_asQqorD6EUKhqGhdnWx0jPlbHwEPlbWt2s-OTxACJCjDrZnOiedddpDLwdap1qxFjbwAk5QYrNuN5xkR99AqaYg0w4kMiaSukK5o4i3eTGRpX0vrmnyQznseK9pWc5gwRBPZyOoylEPCPjK-3zSjrfFL9GoIEgBmo5MlN9CYzjYTLqLMqvDhEfZwfCjvLNebaM5m5Eb8ApSzfzghmmboH8_3iv8jpjY3Ds9yGW9l6Y066Pf3puTX2uToH95nvtJfTaniV8IpxaBgNLh99NEp2C8N11IG23fkB8iGPtYIKp-s8VRrYn77BkfvasyPEuqkOhotQx28qetRM3RjNU3mu2ZR7OR24LByMMGZvKNn7VG-QC4puDUnRSp_ojAWZkkTlzJcOanCcsu3RYH_TCYwPcHUFPyC6FNY6-9qORIT-Ji4vd0SkSBrNSPRSxHSSlb_v0BGGRbnEQF85yuuE_whgxzAhDK_BcHfLgIEZzsMpjRKWKYPogs-jyvMI6qmUHoEk9PvGgPzwOT543C44831fR134D2qvDmIdDNaDwiegmZg9D1VYIQpzUuZXhMKzo31Fa7jmHvtCYjwjc7x6lunqV0ohcsMk0V6yDDhRj2SgFMS2dhI3NHRDdMG0zbzK2cGzmC75gvEj97ii9gswt--1xwphHjyi65yZ9aP2RZn1YrbVpyHkenskA2_egc_Gdxp-iv4apmdgHAqgLBqQ3m3GqiRjl-8Hd6s1HFjACUsDSbBByTME0xgZl0rkhVzuQV-iPju6WaUctYco39-_CnqEuQjukIZUCYXjfVyFu0-WL-e4GSL05YV4Aovvs9LoALJ9NCaq-8rM0ShsupkPAq0SRoxHTpCAyHDsQFgh6bpYf1eHNhn2h_XhU0ka25MjtpeksUB_oYq-nPBcikbe-jBbmGFEEa7RwutdBbV2CPcpRVHnlQoXyfo3pR5QBPLAKvBvHqVAgfBNZDDFRy00mPuDu8z0XHGf0Kkpc1w_e-K2BhhHprCFz4L13WzyXgRFZc4uqKFpGsLj02Ae8ubJDdt3pD4_YvKAbiZeDgmisIyrppQFWdWPeJQM3-cx6E7c574o_YwmpqMViBA8omYPpUcECVEhMmdPRvL2QYYSy2OkfxR_kXw9IOlqUUZ8CdSmGT8zPsA5-iUHa7Rh-fPvHDpuqTyFR5NmeZGyh7rooV-nkvDrC6fplgwO4XsvU7sLUtIZYaz6-2-BSW9WZ7x5jXycUviaxHNt5WDSJr7JlAxl7jIvRsd2UUAO_YlJ27rIrVBDq7rL4JEesRkKDe8RbxYGHkX2S0a_mYEiaqoZUbiTni6T6TbaeK-2jAhUOhmM2mC3t28yWGnlUf2MM96DKvIMF9t9f8Th8M58pUX1Pzutrez7L4hpM05a99YtvEQcgMK62JHDcLuIDz06nxbvXaXzLU9Tio-Ut7iN_OWvJmLg7xZoBnyX69f-tUmPpwdJD-DikZ3DqxgTXhJYYjJyjbjCmZcJQMeUDch5-CTDZylsVtyvS6p0wVbkPS153jQa4Fokeg-UOt-XpGevy0VGdlvSo6lo04p2kS9ktI1S_Ds0ZDh0VqxS4BbVO3P1-vY77GzpXg5S9wPN9WgpwwewB1wJsz7jVRSswCU7uNo5plHl4oPtGaBEbh8367rM6CuiVxvupQp-itdJ9rptKKhdasCGOymEVBTJiY2K6d85Kf_2f6B9Ba06LnVdLgq-hs5lhImxqq5B7jZwZexV1rXRKTwgvOSViOFkst7WBBXfLPrz8pz9B4ptZ6BXH9LKIK3OaKmAN27QESAF82UhQSq4xN9kSxurKXWb7qbG8Rf1tJjLVGunJQah2BAN9h0SMP1HI030NM6HH3fT5jx76mJiq5eeBc4ABH303GxPNKuL-eo9h7u-yj6mgT8dPjNB1zTlE7cJoNNOJV0pD-NWnQBijgP0sv6q0VrcUPfhAG_oj0cUETfOgOpF69x-NttxdBIn5KRsF-vMUCNVfX2VDB6t8xKu8DSTP1cvjWOZTE9OLTPcQCUsPBq1Iw2fl5sDFTUWTiProkxCy-YFNFZOoQPafa37t2G-fLC2yj9IzB_lZweS1GDf3pkLgLdNDxBrErCbUnugviyT9avfIsn6rVeg3mfx7S2LDkIAOS7spH3CFCD42uhUtM2G_euSMYs97a87crTlWMItFH_G9TYRi4MRwgzEfn2UPTiD37_xRY4Sh-ITO-6jtD42i0LQQQvlL9NUGNsXOzsy6kdecVWMieGHRkKaKpqcPXIaYXcQcaEVpKypo1HNttV7gMbtCHs_ndYVa_Y-uY-mg9d6RkzZ_ox1ZGA1KwMF_RJwQFqoJqFYuzmA0_jsoZiFbKQ'
+async function digest(data){
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',data))
+ return Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')
+}
+// Only after unlocking the pinned package. No network or persistent writes.
+async function applyLessonFix(key,files){
+ const updates=JSON.parse(text(await decrypt(key,'yun-atlas/lesson-fix/v1/'+packageId,lessonFix)))
+ const names=['cloud.js','collection.js','secure.js']
+ if(updates.length!==names.length)throw Error()
+ for(const [i,name] of names.entries()){
+  const [start,end,insert,expected]=updates[i],base=files[name]
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<1||end<1||start+end>base.length)throw Error()
+  const updated=await new Blob([base.subarray(0,start),bytes(insert),base.subarray(-end)]).arrayBuffer()
+  if(await digest(updated)!==expected)throw Error()
+  files[name]=new Uint8Array(updated)
+ }
+}
 async function unpack(raw,meta,sealed){
  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
  const seed=await crypto.subtle.importKey('raw',raw,'HKDF',false,['deriveKey'])
@@ -137,6 +155,7 @@ async function unpack(raw,meta,sealed){
  const paths=JSON.parse(text(await decrypt(key,'manifest',sealed[meta.manifest])))
  const files=Object.create(null)
  for(const [name,id] of Object.entries(paths))files[name]=await decrypt(key,name,sealed[id])
+ if(lessonFix)await applyLessonFix(key,files)
  return {files,wrappingKey}
 }
 // The public page never requests an application or credentials from the network.
@@ -163,8 +182,7 @@ function localPackage(data){
 }
 async function checked(data){
  if(!(data instanceof ArrayBuffer)||data.byteLength>32*1024*1024)return null
- const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',data))
- if(Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!==packageId)return null
+ if(await digest(data)!==packageId)return null
  return JSON.parse(text(data))
 }
 async function load(){
